@@ -5,6 +5,7 @@ import { useUser } from '../App'
 const links = [
   { to: '/', label: 'Dashboard' },
   { to: '/repositories', label: 'Repositories' },
+  { to: '/ask', label: 'Ask MergeMate' },
 ]
 
 export default function Navbar() {

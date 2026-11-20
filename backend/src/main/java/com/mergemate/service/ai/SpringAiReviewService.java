@@ -2,6 +2,7 @@ package com.mergemate.service.ai;
 
 import com.mergemate.dto.AiReviewResult;
 import com.mergemate.dto.BuildErrorExplanation;
+import com.mergemate.dto.RagAnswer;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -9,6 +10,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -56,6 +58,23 @@ public class SpringAiReviewService implements AiReviewService {
                         .param("log", log))
                 .call()
                 .entity(BuildErrorExplanation.class));
+    }
+
+    @Override
+    public Optional<String> answerQuestion(String question, String context, List<ContextPiece> pieces,
+                                           boolean insistOnCitations) {
+        String extra = insistOnCitations
+                ? "Your previous answer had no valid citations. Cite the context pieces like [1] after every fact."
+                : "";
+        return callWithRetry("RAG answer", () -> chatClient.prompt()
+                .system(PromptTemplates.RAG_SYSTEM)
+                .user(u -> u.text(PromptTemplates.RAG_USER)
+                        .param("question", question)
+                        .param("context", context)
+                        .param("extra", extra))
+                .call()
+                .entity(RagAnswer.class))
+                .map(RagAnswer::answer);
     }
 
     /** Calls the AI, validates the record, and tries once more if anything is wrong. */

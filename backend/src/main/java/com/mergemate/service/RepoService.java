@@ -6,8 +6,9 @@ import com.mergemate.dto.RepoDto;
 import com.mergemate.entity.GitRepo;
 import com.mergemate.entity.User;
 import com.mergemate.exception.ApiException;
-import com.mergemate.repository.GitRepoRepository;
-import com.mergemate.repository.UserRepository;
+import com.mergemate.entity.ChunkType;
+import com.mergemate.repository.*;
+import org.springframework.transaction.support.TransactionTemplate;
 import com.mergemate.service.github.GitHubClient;
 import com.mergemate.service.github.GitHubRepo;
 import lombok.RequiredArgsConstructor;
@@ -32,11 +33,15 @@ public class RepoService {
     private final GitHubClient gitHub;
     private final AuthService authService;
     private final AppProperties props;
+    private final RagChunkRepository chunkRepository;
+    private final CodeReferenceRepository referenceRepository;
+    private final ChatMessageRepository chatRepository;
+    private final TransactionTemplate tx;
     private final SecureRandom random = new SecureRandom();
 
     public List<RepoDto> listMyRepos(Long userId) {
         return repoRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
-                .map(r -> RepoDto.from(r, props.publicUrl()))
+                .map(r -> toDto(r))
                 .toList();
     }
 
@@ -80,7 +85,7 @@ public class RepoService {
         repo = repoRepository.save(repo);   // need the id for the webhook URL
 
         createWebhook(repo, token);
-        return RepoDto.from(repoRepository.save(repo), props.publicUrl());
+        return toDto(repoRepository.save(repo));
     }
 
     /** Creates the webhook again (e.g. after PUBLIC_URL changed to a new ngrok address). */
@@ -89,13 +94,24 @@ public class RepoService {
         String token = authService.getGitHubToken(getUser(userId));
         deleteWebhookQuietly(repo, token);
         createWebhook(repo, token);
-        return RepoDto.from(repoRepository.save(repo), props.publicUrl());
+        return toDto(repoRepository.save(repo));
     }
 
     public void deleteRepo(Long userId, Long repoId) {
         GitRepo repo = getOwnedRepo(userId, repoId);
         deleteWebhookQuietly(repo, authService.getGitHubToken(getUser(userId)));
-        repoRepository.delete(repo);
+        tx.executeWithoutResult(s -> {
+            chunkRepository.deleteByRepoId(repoId);       // knowledge base, call map and chat history
+            referenceRepository.deleteByRepoId(repoId);   // are linked by repo id only
+            chatRepository.deleteByRepoId(repoId);
+            repoRepository.delete(repoRepository.getReferenceById(repoId));   // reviews + build errors cascade
+        });
+    }
+
+    public RepoDto toDto(GitRepo r) {
+        return RepoDto.from(r, props.publicUrl(),
+                chunkRepository.countByRepoIdAndChunkType(r.getId(), ChunkType.METHOD),
+                referenceRepository.countByRepoId(r.getId()));
     }
 
     /** Loads a repo and checks it belongs to the user (403 otherwise). */

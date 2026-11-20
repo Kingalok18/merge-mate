@@ -16,6 +16,8 @@ public final class PromptTemplates {
     public static final String REVIEW_USER = load("prompts/review-user.st");
     public static final String BUILD_SYSTEM = load("prompts/build-system.st");
     public static final String BUILD_USER = load("prompts/build-user.st");
+    public static final String RAG_SYSTEM = load("prompts/rag-system.st");
+    public static final String RAG_USER = load("prompts/rag-user.st");
 
     private PromptTemplates() {}
 

@@ -13,6 +13,8 @@ import com.mergemate.service.code.DiffParser;
 import com.mergemate.service.code.DiffParser.FileDiff;
 import com.mergemate.service.github.GitHubClient;
 import com.mergemate.service.guard.GroundingGuard;
+import com.mergemate.service.rag.ChunkingService;
+import com.mergemate.service.rag.IndexingService;
 import com.mergemate.service.security.SecurityCheckService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +45,8 @@ public class PullRequestReviewService {
     private final RiskService riskService;
     private final CommentBuilder commentBuilder;
     private final ReviewProperties props;
+    private final IndexingService indexingService;
+    private final ChunkingService chunking;
 
     /** Called from the webhook; runs in a background thread so GitHub gets its reply at once. */
     @Async
@@ -82,7 +86,20 @@ public class PullRequestReviewService {
             review.setStatus(ReviewStatus.FAILED);
             review.setErrorMessage(truncate(String.valueOf(e.getMessage()), 500));
         }
-        return reviewRepository.save(review);
+        Review saved = reviewRepository.save(review);
+        if (saved.getStatus() == ReviewStatus.DONE) {
+            addToKnowledgeBase(repoId, saved);
+        }
+        return saved;
+    }
+
+    /** So "Which PRs had security problems?" can be answered right away. Never breaks the review. */
+    private void addToKnowledgeBase(Long repoId, Review review) {
+        try {
+            indexingService.addChunk(repoId, chunking.reviewChunk(repoId, review));
+        } catch (Exception e) {
+            log.warn("Could not add review {} to the knowledge base: {}", review.getId(), e.getMessage());
+        }
     }
 
     private void runReview(GitRepo repo, PullRequestEvent pr, Review review) {

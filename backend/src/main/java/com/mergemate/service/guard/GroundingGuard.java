@@ -63,6 +63,41 @@ public class GroundingGuard {
         return new ReviewCheck(kept, blocked, moved);
     }
 
+    // ---------------------------------------------------------------- RAG answers
+
+    /** [1] or a list like [1, 3] */
+    private static final java.util.regex.Pattern CITATION = java.util.regex.Pattern.compile("\\[(\\d+(?:\\s*,\\s*\\d+)*)]");
+
+    /** @param answer the text with invalid citations removed; validCitations = numbers that point at real sources */
+    public record CitationCheck(String answer, Set<Integer> validCitations, int removed) {}
+
+    /**
+     * Every [n] in an answer must point at one of the k retrieved sources.
+     * Invalid ones (e.g. [7] when only 5 sources were given) are removed and counted.
+     */
+    public CitationCheck checkCitations(String answer, int sourceCount) {
+        Set<Integer> valid = new TreeSet<>();
+        int[] removed = {0};
+        String cleaned = CITATION.matcher(answer).replaceAll(m -> {
+            StringBuilder kept = new StringBuilder();
+            for (String part : m.group(1).split("\\s*,\\s*")) {
+                int n = Integer.parseInt(part);
+                if (n >= 1 && n <= sourceCount) {
+                    valid.add(n);
+                    kept.append('[').append(n).append(']');   // [1, 3] -> [1][3]
+                } else {
+                    removed[0]++;
+                }
+            }
+            return kept.toString();
+        });
+        if (removed[0] > 0) {
+            log.info("Guard removed {} invalid citation(s)", removed[0]);
+            cleaned = cleaned.replaceAll(" +([.,;:])", "$1").replaceAll(" {2,}", " ").trim();
+        }
+        return new CitationCheck(cleaned, valid, removed[0]);
+    }
+
     private static int endOf(AiIssue i) {
         return i.endLine() == null || i.endLine() < i.line() ? i.line() : i.endLine();
     }

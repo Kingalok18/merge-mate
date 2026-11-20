@@ -81,6 +81,13 @@
             <artifactId>spring-ai-starter-model-google-genai-embedding</artifactId>
         </dependency>
 
+        <!-- JavaParser: reads Java files into classes, methods and method calls -->
+        <dependency>
+            <groupId>com.github.javaparser</groupId>
+            <artifactId>javaparser-core</artifactId>
+            <version>3.28.2</version>
+        </dependency>
+
         <!-- JWT -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>

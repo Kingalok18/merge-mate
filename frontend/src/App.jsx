@@ -6,6 +6,7 @@ import Login from './pages/Login'
 import AuthCallback from './pages/AuthCallback'
 import Dashboard from './pages/Dashboard'
 import Repositories from './pages/Repositories'
+import AskMergeMate from './pages/AskMergeMate'
 
 // The logged-in user, available to every page via useUser()
 const UserContext = createContext(null)
@@ -43,6 +44,7 @@ export default function App() {
       <Route element={<ProtectedLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/repositories" element={<Repositories />} />
+        <Route path="/ask" element={<AskMergeMate />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

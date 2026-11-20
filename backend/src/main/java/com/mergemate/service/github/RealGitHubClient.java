@@ -122,6 +122,44 @@ public class RealGitHubClient implements GitHubClient {
     }
 
     @Override
+    public RepoTree getTree(String token, String fullName, String branch) {
+        Map<?, ?> branchInfo = gitHubRestClient.get()
+                .uri("/repos/" + fullName + "/branches/" + branch)
+                .header("Authorization", "Bearer " + token)
+                .retrieve().body(Map.class);
+        String sha = (String) ((Map<?, ?>) branchInfo.get("commit")).get("sha");
+
+        Map<?, ?> tree = gitHubRestClient.get()
+                .uri("/repos/" + fullName + "/git/trees/" + sha + "?recursive=1")
+                .header("Authorization", "Bearer " + token)
+                .retrieve().body(Map.class);
+        List<TreeFile> files = new java.util.ArrayList<>();
+        for (Object o : (List<?>) tree.get("tree")) {
+            Map<?, ?> entry = (Map<?, ?>) o;
+            if ("blob".equals(entry.get("type"))) {
+                files.add(new TreeFile((String) entry.get("path"),
+                        entry.get("size") == null ? 0 : ((Number) entry.get("size")).longValue()));
+            }
+        }
+        return new RepoTree(sha, files);
+    }
+
+    @Override
+    public String getFileContent(String token, String fullName, String path, String ref) {
+        java.net.URI uri = java.net.URI.create("https://api.github.com/repos/" + fullName + "/contents/"
+                + org.springframework.web.util.UriUtils.encodePath(path, java.nio.charset.StandardCharsets.UTF_8)
+                + "?ref=" + org.springframework.web.util.UriUtils.encodeQueryParam(ref, java.nio.charset.StandardCharsets.UTF_8));
+        try {
+            return gitHubRestClient.get().uri(uri)
+                    .header("Authorization", "Bearer " + token)
+                    .header("Accept", "application/vnd.github.raw+json")   // the file itself, not JSON
+                    .retrieve().body(String.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            return null;
+        }
+    }
+
+    @Override
     public JobLog getFailedJobLog(String token, String fullName, long runId) {
         Map<?, ?> jobs = gitHubRestClient.get()
                 .uri("/repos/" + fullName + "/actions/runs/" + runId + "/jobs?filter=latest")

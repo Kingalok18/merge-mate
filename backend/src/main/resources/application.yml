@@ -36,6 +36,7 @@ spring:
           api-key: ${GEMINI_API_KEY:not-set}
           text:
             model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+            dimensions: 768        # smaller vectors (default 3072) - plenty for a code base this size
 
 app:
   jwt:
@@ -55,3 +56,15 @@ app:
     max-context-chunks: 8
     max-context-chars: 12000
     max-diff-chars: 30000
+  rag:
+    fake-embeddings: ${RAG_FAKE:true}   # true = FakeEmbeddingService (word hashing), no Gemini calls
+    text-chunk-lines: 60
+    text-chunk-overlap: 10
+    keyword-top: 20
+    vector-top: 20
+    rrf-k: 60
+    top-k: 5
+    min-score: 0.5
+    max-files: 300
+    max-file-kb: 100
+    embedding-batch: 20

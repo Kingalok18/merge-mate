@@ -73,6 +73,29 @@ class GroundingGuardTest {
     }
 
     @Test
+    void citationsMustPointAtRealSources() {
+        var check = guard.checkCitations("Login is in AuthService [1] and AuthController [2], also see [7].", 5);
+        assertThat(check.validCitations()).containsExactly(1, 2);
+        assertThat(check.removed()).isEqualTo(1);
+        assertThat(check.answer()).isEqualTo("Login is in AuthService [1] and AuthController [2], also see.");
+    }
+
+    @Test
+    void citationListsAreSplitAndChecked() {
+        var check = guard.checkCitations("Handled in AuthService [1, 3, 9].", 5);
+        assertThat(check.validCitations()).containsExactly(1, 3);
+        assertThat(check.removed()).isEqualTo(1);
+        assertThat(check.answer()).isEqualTo("Handled in AuthService [1][3].");
+    }
+
+    @Test
+    void answerWithoutCitationsHasNoValidOnes() {
+        var check = guard.checkCitations("It is somewhere in the code.", 5);
+        assertThat(check.validCitations()).isEmpty();
+        assertThat(check.removed()).isZero();
+    }
+
+    @Test
     void breakingChangeInOtherFileNeedsARealContextRef() {
         var grounded = issue("src/CheckoutController.java", null, null, "BREAKING_CHANGE", null, "C2");
         var invented = issue("src/CheckoutController.java", null, null, "BREAKING_CHANGE", null, "C9");

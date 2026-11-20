@@ -4,7 +4,9 @@ import com.mergemate.entity.GitRepo;
 import com.mergemate.exception.ApiException;
 import com.mergemate.repository.GitRepoRepository;
 import com.mergemate.security.WebhookSignature;
+import com.mergemate.entity.IndexStatus;
 import com.mergemate.service.build.BuildErrorService;
+import com.mergemate.service.rag.IndexingService;
 import com.mergemate.service.build.WorkflowRunEvent;
 import com.mergemate.service.review.PullRequestEvent;
 import com.mergemate.service.review.PullRequestReviewService;
@@ -33,6 +35,7 @@ public class WebhookService {
     private final ObjectMapper objectMapper;
     private final PullRequestReviewService reviewService;
     private final BuildErrorService buildErrorService;
+    private final IndexingService indexingService;
 
     public WebhookAction handle(Long repoId, String event, String signature, byte[] body) {
         // Unknown repo and wrong signature get the same 401, so outsiders can't
@@ -47,10 +50,17 @@ public class WebhookService {
         WebhookAction action = route(event, payload);
         log.info("Webhook for {} event={} -> {}", repo.getFullName(), event, action);
 
-        // Slow work runs in the background (@Async). Still to come: REINDEX -> IndexingService (Phase 5)
+        // Slow work runs in the background (@Async)
         switch (action) {
             case REVIEW -> reviewService.reviewAsync(repoId, PullRequestEvent.from(payload));
             case EXPLAIN_BUILD -> buildErrorService.explainAsync(repoId, WorkflowRunEvent.from(payload));
+            case REINDEX -> {
+                // a merged PR changed the default branch: refresh the knowledge base if it was built before
+                if (repo.getIndexStatus() == IndexStatus.READY || repo.getIndexStatus() == IndexStatus.FAILED) {
+                    indexingService.markIndexing(repoId);
+                    indexingService.indexAsync(repoId);
+                }
+            }
             default -> { }
         }
         return action;

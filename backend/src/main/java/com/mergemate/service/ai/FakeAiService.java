@@ -94,6 +94,29 @@ public class FakeAiService implements AiReviewService {
                 "Open the full log on GitHub and look for the first error message."));
     }
 
+    /**
+     * Offline answer: lists the retrieved pieces with citations, e.g.
+     * "Relevant parts of the project: OrderService.placeOrder (...) [1], ..."
+     * A question containing "[test:bad-citation]" gets an answer citing a piece that doesn't exist,
+     * so tests can check the citation guard.
+     */
+    @Override
+    public Optional<String> answerQuestion(String question, String context, List<ContextPiece> pieces,
+                                           boolean insistOnCitations) {
+        if (question.contains("[test:no-citation]")) {
+            return Optional.of("The answer is somewhere in the project.");
+        }
+        StringBuilder answer = new StringBuilder("Relevant parts of the project: ");
+        for (int i = 0; i < pieces.size(); i++) {
+            if (i > 0) answer.append(i == pieces.size() - 1 ? " and " : ", ");
+            answer.append(pieces.get(i).label()).append(" [").append(pieces.get(i).number()).append(']');
+        }
+        if (question.contains("[test:bad-citation]")) {
+            answer.append(". See also [").append(pieces.size() + 7).append(']');
+        }
+        return Optional.of(answer.append('.').toString());
+    }
+
     /** The most useful "[ERROR]" line: the first one containing hint, else the first one. */
     private static String errorLine(String log, String hint) {
         var errors = log.lines().filter(l -> l.startsWith("[ERROR]"))

@@ -33,6 +33,16 @@ public interface GitHubClient {
 
     IssueComment updateIssueComment(String token, String fullName, long commentId, String body);
 
+    /** All files of a branch (Git Trees API, recursive) and the commit they belong to. */
+    RepoTree getTree(String token, String fullName, String branch);
+
+    /** A file's text at a branch or commit, or null if it doesn't exist there. */
+    String getFileContent(String token, String fullName, String path, String ref);
+
+    record TreeFile(String path, long size) {}
+
+    record RepoTree(String commitSha, List<TreeFile> files) {}
+
     /** Log of the first failed job of a workflow run, or null if there is none. */
     JobLog getFailedJobLog(String token, String fullName, long runId);
 

@@ -9,6 +9,8 @@ import com.mergemate.repository.GitRepoRepository;
 import com.mergemate.service.AuthService;
 import com.mergemate.service.ai.AiReviewService;
 import com.mergemate.service.github.GitHubClient;
+import com.mergemate.service.rag.ChunkingService;
+import com.mergemate.service.rag.IndexingService;
 import com.mergemate.service.security.SecurityCheckService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +36,8 @@ public class BuildErrorService {
     private final GitHubClient gitHub;
     private final SecurityCheckService securityCheck;
     private final AiReviewService ai;
+    private final IndexingService indexingService;
+    private final ChunkingService chunking;
 
     @Async
     public void explainAsync(Long repoId, WorkflowRunEvent run) {
@@ -80,7 +84,13 @@ public class BuildErrorService {
                     commentBody(run, jobName, explanation));
             error.setCommentUrl(comment.htmlUrl());
         }
-        return Optional.of(buildErrorRepository.save(error));
+        BuildError saved = buildErrorRepository.save(error);
+        try {
+            indexingService.addChunk(repoId, chunking.buildErrorChunk(repoId, saved));
+        } catch (Exception e) {
+            log.warn("Could not add build error {} to the knowledge base: {}", saved.getId(), e.getMessage());
+        }
+        return Optional.of(saved);
     }
 
     static String commentBody(WorkflowRunEvent run, String jobName, BuildErrorExplanation e) {

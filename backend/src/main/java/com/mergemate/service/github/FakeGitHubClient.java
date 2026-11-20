@@ -40,7 +40,11 @@ public class FakeGitHubClient implements GitHubClient {
 
     private final AtomicLong nextId = new AtomicLong(1000);
     private final Map<Integer, Resource> fixturesByPrNumber = new HashMap<>();
+    public static final String SAMPLE_BASE_SHA = "ba5e000000000000000000000000000000000001";
+
     private final Map<Long, Resource> logsByRunId = new HashMap<>();
+    private final Map<String, Resource> headFolders = new HashMap<>();
+    private final Map<String, Resource> sampleFiles = new TreeMap<>();
     private final Map<String, List<IssueComment>> comments = new ConcurrentHashMap<>();
 
     public FakeGitHubClient(ObjectMapper objectMapper) throws IOException {
@@ -49,10 +53,61 @@ public class FakeGitHubClient implements GitHubClient {
             int number = objectMapper.readTree(webhook.getContentAsByteArray()).path("number").asInt();
             fixturesByPrNumber.put(number, webhook.createRelative("diff.patch"));
         }
+        // PR head commits: files changed by the PR live in prs/<name>/head/
+        for (Resource webhook : resolver.getResources("classpath*:sample-data/prs/*/webhook.json")) {
+            String headSha = objectMapper.readTree(webhook.getContentAsByteArray())
+                    .path("pull_request").path("head").path("sha").asString();
+            headFolders.put(headSha, webhook.createRelative("head/"));
+        }
+        // the sample repository on the default branch
+        Resource root = resolver.getResource("classpath:sample-data/sample-repo/");
+        String rootUrl = root.getURL().toString();
+        for (Resource r : resolver.getResources("classpath*:sample-data/sample-repo/**")) {
+            String url = r.getURL().toString();
+            if (r.isReadable() && !url.endsWith("/") && url.startsWith(rootUrl)) {
+                sampleFiles.put(url.substring(rootUrl.length()), r);
+            }
+        }
         // failed builds: sample-data/build-logs/<name>/webhook.json + job.log
         for (Resource webhook : resolver.getResources("classpath*:sample-data/build-logs/*/webhook.json")) {
             long runId = objectMapper.readTree(webhook.getContentAsByteArray()).path("workflow_run").path("id").asLong();
             logsByRunId.put(runId, webhook.createRelative("job.log"));
+        }
+    }
+
+    @Override
+    public RepoTree getTree(String token, String fullName, String branch) {
+        if (!SAMPLE_REPO.equalsIgnoreCase(fullName)) {
+            return new RepoTree(SAMPLE_BASE_SHA, List.of());
+        }
+        List<TreeFile> files = new ArrayList<>();
+        sampleFiles.forEach((path, r) -> {
+            try {
+                files.add(new TreeFile(path, r.contentLength()));
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        return new RepoTree(SAMPLE_BASE_SHA, files);
+    }
+
+    /** At a PR's head commit, files from prs/<name>/head/ win; everything else comes from sample-repo. */
+    @Override
+    public String getFileContent(String token, String fullName, String path, String ref) {
+        try {
+            Resource head = headFolders.get(ref);
+            if (head != null) {
+                Resource changed = head.createRelative(path);
+                if (changed.exists()) return changed.getContentAsString(StandardCharsets.UTF_8);
+                Resource deleted = head.createRelative("../deleted.txt");
+                if (deleted.exists() && deleted.getContentAsString(StandardCharsets.UTF_8).lines().anyMatch(path::equals)) {
+                    return null;
+                }
+            }
+            Resource base = sampleFiles.get(path);
+            return base == null ? null : base.getContentAsString(StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
         }
     }
 

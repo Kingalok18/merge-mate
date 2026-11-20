@@ -16,14 +16,18 @@ public record RepoDto(
         String webhookError,
         String indexStatus,
         int chunkCount,
+        long methodCount,
+        long callLinkCount,
         LocalDateTime lastIndexedAt,
+        String lastIndexedSha,
         LocalDateTime createdAt) {
 
-    public static RepoDto from(GitRepo r, String publicUrl) {
+    public static RepoDto from(GitRepo r, String publicUrl, long methodCount, long callLinkCount) {
         return new RepoDto(r.getId(), r.getFullName(), r.getDefaultBranch(), r.isPrivateRepo(),
                 webhookUrl(publicUrl, r.getId()), r.getWebhookSecret(),
                 r.getWebhookId() != null, r.getWebhookError(),
-                r.getIndexStatus().name(), r.getChunkCount(), r.getLastIndexedAt(), r.getCreatedAt());
+                r.getIndexStatus().name(), r.getChunkCount(), methodCount, callLinkCount,
+                r.getLastIndexedAt(), r.getLastIndexedSha(), r.getCreatedAt());
     }
 
     public static String webhookUrl(String publicUrl, Long repoId) {

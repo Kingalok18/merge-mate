@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import api, { errorMessage } from '../api'
 import CopyButton from '../components/CopyButton'
 import EmptyState from '../components/EmptyState'
@@ -77,6 +77,66 @@ function AddRepoPanel({ onAdded, onClose }) {
   )
 }
 
+/** "120 methods · 340 call links · built 2 h ago" + Build button; polls while INDEXING. */
+function KnowledgeBase({ repo, onChange, onError }) {
+  const indexing = repo.indexStatus === 'INDEXING'
+
+  useEffect(() => {
+    if (!indexing) return
+    const timer = setInterval(async () => {
+      try {
+        onChange((await api.get(`/api/repos/${repo.id}/index-status`)).data)
+      } catch {
+        /* keep polling */
+      }
+    }, 2000)
+    return () => clearInterval(timer)
+  }, [indexing, repo.id, onChange])
+
+  const build = async () => {
+    onError('')
+    try {
+      onChange((await api.post(`/api/repos/${repo.id}/index`)).data)
+    } catch (err) {
+      onError(errorMessage(err))
+    }
+  }
+
+  const status = {
+    READY: (
+      <span className="text-green-700">
+        ● Ready · {repo.methodCount} methods · {repo.callLinkCount} call links · built {timeAgo(repo.lastIndexedAt)}
+      </span>
+    ),
+    INDEXING: <span className="text-amber-700">● Building… (reading files and creating embeddings)</span>,
+    FAILED: <span className="text-red-700">● Last build failed — try again</span>,
+    NOT_INDEXED: <span className="text-slate-600">Not built yet — needed for Ask MergeMate and deeper reviews</span>,
+  }[repo.indexStatus]
+
+  return (
+    <div className="rounded-xl bg-slate-50 p-3">
+      <p className="text-xs font-medium text-slate-500 uppercase">Knowledge base</p>
+      <p className="mt-1 text-sm">{status}</p>
+      <button
+        onClick={build}
+        disabled={indexing}
+        className="mt-2 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs hover:bg-slate-100 disabled:opacity-50"
+      >
+        {indexing ? 'Building…' : repo.indexStatus === 'READY' ? 'Rebuild knowledge base' : 'Build knowledge base'}
+      </button>
+    </div>
+  )
+}
+
+function timeAgo(isoDate) {
+  if (!isoDate) return ''
+  const minutes = Math.round((Date.now() - new Date(isoDate).getTime()) / 60000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  if (minutes < 60 * 24) return `${Math.round(minutes / 60)} h ago`
+  return `${Math.round(minutes / 1440)} days ago`
+}
+
 function RepoCard({ repo, onChange, onRemove }) {
   const [showDetails, setShowDetails] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -143,19 +203,7 @@ function RepoCard({ repo, onChange, onRemove }) {
             </>
           )}
         </div>
-        <div className="rounded-xl bg-slate-50 p-3">
-          <p className="text-xs font-medium text-slate-500 uppercase">Knowledge base</p>
-          <p className="mt-1 text-sm text-slate-600">
-            {repo.indexStatus === 'READY' ? `Ready · ${repo.chunkCount} chunks` : 'Not built yet'}
-          </p>
-          <button
-            disabled
-            title="Available after Phase 5"
-            className="mt-2 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs text-slate-400"
-          >
-            Build knowledge base
-          </button>
-        </div>
+        <KnowledgeBase repo={repo} onChange={onChange} onError={setError} />
       </div>
 
       {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
@@ -194,7 +242,11 @@ export default function Repositories() {
     api.get('/api/repos').then((res) => setRepos(res.data)).catch((err) => setError(errorMessage(err)))
   }, [])
 
-  const replace = (updated) => setRepos(repos.map((r) => (r.id === updated.id ? updated : r)))
+  // stable function (used by the polling effect), updates one repo in the list
+  const replace = useCallback(
+    (updated) => setRepos((list) => list.map((r) => (r.id === updated.id ? updated : r))),
+    [],
+  )
 
   return (
     <div>
