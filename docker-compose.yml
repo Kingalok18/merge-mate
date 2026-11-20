@@ -1,0 +1,16 @@
+# Optional: MySQL 8 in Docker (use this if MySQL isn't installed locally).
+# Start: docker compose up -d
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mergemate-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: mergemate
+    ports:
+      - "3306:3306"
+    volumes:
+      - mergemate-data:/var/lib/mysql
+
+volumes:
+  mergemate-data:

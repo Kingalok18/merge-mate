@@ -1,0 +1,19 @@
+# Copy this file to local.properties (same folder) and fill in your values.
+# local.properties is git-ignored, so real secrets never get committed.
+
+DB_PASSWORD=your-mysql-root-password
+
+# Remove the "#" in front of a line once you have filled in its value.
+
+# GitHub OAuth App (https://github.com/settings/developers -> New OAuth App)
+#   Homepage URL:  http://localhost:5173
+#   Callback URL:  http://localhost:8080/login/oauth2/code/github
+#GITHUB_CLIENT_ID=
+#GITHUB_CLIENT_SECRET=
+
+# Long random strings (32+ characters)
+#JWT_SECRET=
+#TOKEN_KEY=
+
+# true = demo login + sample data, false = real GitHub
+GITHUB_FAKE=true

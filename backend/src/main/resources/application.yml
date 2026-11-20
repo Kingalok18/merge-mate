@@ -1,0 +1,36 @@
+# Secrets (DB password, GitHub OAuth app, JWT secret) go in backend/local.properties,
+# which is git-ignored. See local.properties.example.
+spring:
+  config:
+    import: optional:file:./local.properties
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/mergemate?createDatabaseIfNotExist=true}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:root}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  security:
+    oauth2:
+      client:
+        registration:
+          github:
+            # Create an OAuth App at https://github.com/settings/developers
+            # Callback URL: http://localhost:8080/login/oauth2/code/github
+            client-id: ${GITHUB_CLIENT_ID:not-set}
+            client-secret: ${GITHUB_CLIENT_SECRET:not-set}
+            # repo = read code + post PR comments (public and private repos)
+            # admin:repo_hook = create the webhook automatically
+            scope: read:user,user:email,repo,admin:repo_hook
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-me-to-a-long-random-string-at-least-32-chars}
+    expiry-hours: 24
+  # Key used to encrypt each user's GitHub token before saving it in MySQL
+  token-key: ${TOKEN_KEY:change-me-another-long-random-string}
+  public-url: ${PUBLIC_URL:http://localhost:8080}
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  github:
+    fake: ${GITHUB_FAKE:true}          # fake = sample data + "demo login" without GitHub
