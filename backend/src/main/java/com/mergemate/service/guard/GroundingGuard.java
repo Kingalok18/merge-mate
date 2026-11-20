@@ -11,8 +11,10 @@ import java.util.*;
 /**
  * Hallucination guard: every AI finding must point at something real.
  *
- * 1. The file must be one of the PR's changed files - or, for a BREAKING_CHANGE,
- *    relatedRef must name a real context chunk (C1, C2, ...). Otherwise: BLOCKED.
+ * 1. The file must be one of the PR's changed files - or, for a BREAKING_CHANGE, it must point
+ *    at related code the AI was really given: relatedRef names a real context piece (C1, C2, ...)
+ *    or the file is the file of one of those pieces. Otherwise: BLOCKED.
+ *    (Such a breaking change keeps its line: it is the caller's line in the context, not a diff line.)
  * 2. A line must be an added/changed line of that file (new side). If not, the finding
  *    is kept but without a line (summary only, no inline suggestion).
  * 3. suggestedCode is kept only for a valid line range and only if it really changes something.
@@ -38,13 +40,20 @@ public class GroundingGuard {
     }
 
     public ReviewCheck checkReview(List<AiIssue> issues, Map<String, FileDiff> changedFiles, Set<String> contextRefs) {
-        ReviewCheck result = check(issues, changedFiles, contextRefs);
+        return checkReview(issues, changedFiles, contextRefs, Set.of());
+    }
+
+    /** @param contextFiles files of the related code pieces given to the AI */
+    public ReviewCheck checkReview(List<AiIssue> issues, Map<String, FileDiff> changedFiles,
+                                   Set<String> contextRefs, Set<String> contextFiles) {
+        ReviewCheck result = check(issues, changedFiles, contextRefs, contextFiles);
         totalBlocked.addAndGet(result.blocked());
         totalMoved.addAndGet(result.movedToSummary());
         return result;
     }
 
-    private ReviewCheck check(List<AiIssue> issues, Map<String, FileDiff> changedFiles, Set<String> contextRefs) {
+    private ReviewCheck check(List<AiIssue> issues, Map<String, FileDiff> changedFiles,
+                              Set<String> contextRefs, Set<String> contextFiles) {
         List<AiIssue> kept = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         int blocked = 0;
@@ -53,13 +62,23 @@ public class GroundingGuard {
         for (AiIssue issue : issues) {
             FileDiff file = changedFiles.get(issue.file());
             boolean groundedBreakingChange = issue.type() == IssueType.BREAKING_CHANGE
-                    && issue.relatedRef() != null && contextRefs.contains(issue.relatedRef());
+                    && ((issue.relatedRef() != null && contextRefs.contains(issue.relatedRef()))
+                        || contextFiles.contains(issue.file()));
 
-            // Rule 1: the file must exist in the PR (or a real context chunk for breaking changes)
+            // Rule 1: the file must exist in the PR (or be real context for breaking changes)
             if (file == null && !groundedBreakingChange) {
                 log.info("Guard blocked finding for {} (not in this PR): {}", issue.file(), issue.message());
                 if (blockedLog.size() < 200) blockedLog.add(issue.file() + ":" + issue.line() + " (" + issue.type() + ") " + issue.message());
                 blocked++;
+                continue;
+            }
+
+            // A breaking change reported in a caller's file (from the context): keep its line, no code suggestion
+            if (file == null) {
+                AiIssue inContext = issue.withoutSuggestedCode();
+                if (seen.add(inContext.file() + ":" + inContext.line() + ":" + inContext.type())) {
+                    kept.add(inContext);
+                }
                 continue;
             }
 

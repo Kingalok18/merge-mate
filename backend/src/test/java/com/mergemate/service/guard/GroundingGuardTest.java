@@ -96,6 +96,25 @@ class GroundingGuardTest {
     }
 
     @Test
+    void breakingChangeInAFileThatWasGivenAsContextIsKept() {
+        // seen live: Gemini reported the forgotten caller in CheckoutController.java without a [C] label
+        var atCaller = issue("src/CheckoutController.java", 49, 49, "BREAKING_CHANGE", "x", null);
+        var elsewhere = issue("src/Unrelated.java", 3, 3, "BREAKING_CHANGE", null, null);
+        var notBreaking = issue("src/CheckoutController.java", 49, 49, "BUG", null, null);
+
+        var r = guard.checkReview(List.of(atCaller, elsewhere, notBreaking), pr, Set.of("C1"),
+                Set.of("src/CheckoutController.java"));
+
+        assertThat(r.kept()).singleElement().satisfies(i -> {
+            assertThat(i.file()).isEqualTo("src/CheckoutController.java");
+            assertThat(i.line()).isEqualTo(49);                 // the caller's line is kept
+            assertThat(i.suggestedCode()).isNull();             // no inline fix outside the PR
+        });
+        assertThat(r.blocked()).isEqualTo(2);                   // unknown file, and a non-breaking finding
+        assertThat(r.movedToSummary()).isZero();
+    }
+
+    @Test
     void breakingChangeInOtherFileNeedsARealContextRef() {
         var grounded = issue("src/CheckoutController.java", null, null, "BREAKING_CHANGE", null, "C2");
         var invented = issue("src/CheckoutController.java", null, null, "BREAKING_CHANGE", null, "C9");

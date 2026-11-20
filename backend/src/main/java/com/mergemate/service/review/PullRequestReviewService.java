@@ -156,11 +156,19 @@ public class PullRequestReviewService {
             aiRisk = result.aiRisk().name();
 
             List<AiIssue> issues = result.issues().stream().limit(props.maxIssues()).toList();
-            GroundingGuard.ReviewCheck check = groundingGuard.checkReview(issues, files, context.refs());
+            Set<String> contextFiles = new HashSet<>();
+            context.related().forEach(r -> { if (r.filePath() != null) contextFiles.add(r.filePath()); });
+            GroundingGuard.ReviewCheck check = groundingGuard.checkReview(issues, files, context.refs(), contextFiles);
             review.setFindingsBlocked(check.blocked());
             for (AiIssue issue : check.kept()) {
                 ReviewIssue entity = toEntity(issue);
-                if (issue.relatedRef() != null) {
+                if (!files.containsKey(issue.file())) {
+                    // breaking change reported at the caller (a file outside the PR): that's the "related" location
+                    entity.setRelatedFile(issue.file());
+                    entity.setRelatedLine(issue.line());
+                    entity.setLineNumber(null);
+                    entity.setEndLine(null);
+                } else if (issue.relatedRef() != null) {
                     context.related().stream().filter(r -> r.label().equals(issue.relatedRef())).findFirst()
                             .ifPresent(r -> { entity.setRelatedFile(r.filePath()); entity.setRelatedLine(r.startLine()); });
                 }
