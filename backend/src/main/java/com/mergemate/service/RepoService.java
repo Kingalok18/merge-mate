@@ -14,7 +14,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.util.HexFormat;
@@ -56,8 +55,9 @@ public class RepoService {
      * Adds a repository: checks it on GitHub, saves it with a random secret
      * and creates the webhook. If the webhook can't be created, the repo is
      * still saved and the error is shown so the user can retry.
+     * (Not @Transactional on purpose: GitHub calls can be slow and shouldn't
+     * hold a database connection; each save() is its own small transaction.)
      */
-    @Transactional
     public RepoDto addRepo(Long userId, String fullName) {
         User user = getUser(userId);
         String token = authService.getGitHubToken(user);
@@ -80,23 +80,21 @@ public class RepoService {
         repo = repoRepository.save(repo);   // need the id for the webhook URL
 
         createWebhook(repo, token);
-        return RepoDto.from(repo, props.publicUrl());
+        return RepoDto.from(repoRepository.save(repo), props.publicUrl());
     }
 
     /** Creates the webhook again (e.g. after PUBLIC_URL changed to a new ngrok address). */
-    @Transactional
     public RepoDto reconnectWebhook(Long userId, Long repoId) {
         GitRepo repo = getOwnedRepo(userId, repoId);
-        String token = authService.getGitHubToken(repo.getUser());
+        String token = authService.getGitHubToken(getUser(userId));
         deleteWebhookQuietly(repo, token);
         createWebhook(repo, token);
-        return RepoDto.from(repo, props.publicUrl());
+        return RepoDto.from(repoRepository.save(repo), props.publicUrl());
     }
 
-    @Transactional
     public void deleteRepo(Long userId, Long repoId) {
         GitRepo repo = getOwnedRepo(userId, repoId);
-        deleteWebhookQuietly(repo, authService.getGitHubToken(repo.getUser()));
+        deleteWebhookQuietly(repo, authService.getGitHubToken(getUser(userId)));
         repoRepository.delete(repo);
     }
 

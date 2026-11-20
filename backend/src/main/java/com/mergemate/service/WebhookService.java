@@ -29,11 +29,11 @@ public class WebhookService {
     private final ObjectMapper objectMapper;
 
     public WebhookAction handle(Long repoId, String event, String signature, byte[] body) {
-        GitRepo repo = repoRepository.findById(repoId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Unknown repository"));
-
-        if (!WebhookSignature.isValid(repo.getWebhookSecret(), body, signature)) {
-            log.warn("Rejected webhook for repo {}: bad signature", repoId);
+        // Unknown repo and wrong signature get the same 401, so outsiders can't
+        // find out which repository ids exist.
+        GitRepo repo = repoRepository.findById(repoId).orElse(null);
+        if (repo == null || !WebhookSignature.isValid(repo.getWebhookSecret(), body, signature)) {
+            log.warn("Rejected webhook for repo {}: {}", repoId, repo == null ? "unknown repo" : "bad signature");
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid signature");
         }
 

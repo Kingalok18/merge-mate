@@ -70,12 +70,12 @@ class WebhookControllerTest {
     }
 
     @Test
-    void unknownRepoGives404() throws Exception {
+    void unknownRepoGivesSame401AsBadSignature() throws Exception {
         mvc.perform(post("/api/webhook/999999")
                         .header("X-GitHub-Event", "pull_request")
                         .header("X-Hub-Signature-256", WebhookSignature.sign(repo.webhookSecret(), samplePayload))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(samplePayload))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized());
     }
 }

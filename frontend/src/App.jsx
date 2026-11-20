@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import api, { getToken } from './api'
 import Navbar from './components/Navbar'
 import Login from './pages/Login'
@@ -11,8 +11,11 @@ import Repositories from './pages/Repositories'
 const UserContext = createContext(null)
 export const useUser = () => useContext(UserContext)
 
-/** Only shows the page when logged in, otherwise goes to /login. */
-function ProtectedRoute({ children }) {
+/**
+ * Layout for all logged-in pages. It loads the user once and keeps the navbar;
+ * the current page is rendered in <Outlet />, so switching pages doesn't reload anything.
+ */
+function ProtectedLayout() {
   const [user, setUser] = useState(null)
 
   useEffect(() => {
@@ -25,7 +28,9 @@ function ProtectedRoute({ children }) {
   return (
     <UserContext.Provider value={user}>
       <Navbar />
-      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <Outlet />
+      </main>
     </UserContext.Provider>
   )
 }
@@ -35,8 +40,10 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
-      <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/repositories" element={<ProtectedRoute><Repositories /></ProtectedRoute>} />
+      <Route element={<ProtectedLayout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/repositories" element={<Repositories />} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
