@@ -77,6 +77,11 @@ public class CommentBuilder {
         }
 
         md.append('\n');
+        if (review.getSuggestionsPosted() > 0) {
+            md.append("💡 ").append(review.getSuggestionsPosted()).append(" one-click fix")
+              .append(review.getSuggestionsPosted() == 1 ? " was" : "es were")
+              .append(" added on the changed lines — click **Commit suggestion** to apply.\n");
+        }
         if (review.getFindingsBlocked() > 0) {
             md.append("<sub>").append(review.getFindingsBlocked())
               .append(review.getFindingsBlocked() == 1 ? " AI comment was" : " AI comments were")

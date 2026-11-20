@@ -1,0 +1,17 @@
+{
+  "action": "opened",
+  "number": 9,
+  "pull_request": {
+    "number": 9,
+    "title": "Regional tax with all callers updated",
+    "html_url": "https://github.com/demo-user/sample-shop/pull/9",
+    "user": { "login": "karan-k" },
+    "head": { "ref": "feature/regional-tax-v2", "sha": "a11c000000000000000000000000000000000009" },
+    "base": { "ref": "main", "sha": "ba5e000000000000000000000000000000000001" },
+    "merged": false
+  },
+  "repository": {
+    "full_name": "demo-user/sample-shop",
+    "default_branch": "main"
+  }
+}

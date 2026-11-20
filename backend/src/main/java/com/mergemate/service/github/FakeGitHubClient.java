@@ -46,6 +46,7 @@ public class FakeGitHubClient implements GitHubClient {
     private final Map<String, Resource> headFolders = new HashMap<>();
     private final Map<String, Resource> sampleFiles = new TreeMap<>();
     private final Map<String, List<IssueComment>> comments = new ConcurrentHashMap<>();
+    private final Map<String, List<InlineComment>> reviews = new ConcurrentHashMap<>();
 
     public FakeGitHubClient(ObjectMapper objectMapper) throws IOException {
         var resolver = new PathMatchingResourcePatternResolver();
@@ -73,6 +74,17 @@ public class FakeGitHubClient implements GitHubClient {
             long runId = objectMapper.readTree(webhook.getContentAsByteArray()).path("workflow_run").path("id").asLong();
             logsByRunId.put(runId, webhook.createRelative("job.log"));
         }
+    }
+
+    @Override
+    public void createReview(String token, String fullName, int prNumber, String commitSha, List<InlineComment> comments) {
+        reviews.computeIfAbsent(key(fullName, prNumber), k -> new CopyOnWriteArrayList<>()).addAll(comments);
+        log.info("[fake GitHub] review with {} inline comment(s) on {}#{}", comments.size(), fullName, prNumber);
+    }
+
+    /** Inline comments posted on a PR (for tests). */
+    public List<InlineComment> inlineComments(String fullName, int prNumber) {
+        return List.copyOf(reviews.getOrDefault(key(fullName, prNumber), List.of()));
     }
 
     @Override

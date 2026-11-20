@@ -25,10 +25,11 @@ import java.util.*;
 
 /**
  * The main review flow for one pull request commit:
- *  1. get the changed files (diff)          5. hallucination guard
- *  2. security check + mask secrets         6. risk level
- *  3. (Phase 6: repository context)         7. post / update the summary comment
- *  4. AI review                             8. save everything in MySQL
+ *  1. get the changed files (diff)               6. inline one-click suggestions
+ *  2. security check + mask secrets              7. risk level
+ *  3. repository context + breaking changes      8. post / update the summary comment
+ *  4. AI review (diff + context)                 9. save everything in MySQL
+ *  5. hallucination guard
  */
 @Slf4j
 @Service
@@ -47,6 +48,8 @@ public class PullRequestReviewService {
     private final ReviewProperties props;
     private final IndexingService indexingService;
     private final ChunkingService chunking;
+    private final ContextBuilderService contextBuilder;
+    private final SuggestionService suggestionService;
 
     /** Called from the webhook; runs in a background thread so GitHub gets its reply at once. */
     @Async
@@ -125,14 +128,26 @@ public class PullRequestReviewService {
         }
         String maskedDiff = buildMaskedDiff(files.values(), notes);
 
-        // 3. Repository context comes in Phase 6
-        if (repo.getIndexStatus() != IndexStatus.READY) {
+        // 3. Repository context: changed methods, breaking changes (rule), related code for the AI
+        var context = contextBuilder.build(repo, pr.title(), files, new ContextBuilderService.FileSource() {
+            public String head(String path) { return securityCheck.mask(gitHub.getFileContent(token, repo.getFullName(), path, pr.headSha())); }
+            public String base(String path) { return securityCheck.mask(gitHub.getFileContent(token, repo.getFullName(), path, pr.baseSha())); }
+        });
+        review.setChangedMethods(context.changedMethods().size());
+        review.setContextChunksUsed(context.related().size());
+        review.setContextSources(context.related().isEmpty() ? null
+                : String.join("\n", context.related().stream().map(r -> r.label() + " " + r.title()).toList()));
+        if (!context.available()) {
             notes.add("Repository context not available — build the knowledge base for deeper reviews.");
         }
+        for (var finding : context.breakingChanges()) {
+            review.addIssue(breakingIssue(finding, files));
+        }
 
-        // 4 + 5. AI review, then the grounding guard
+        // 4 + 5. AI review (diff + changed methods + related code), then the grounding guard
         String aiRisk = null;
-        Optional<AiReviewResult> ai = aiReviewService.review(new ReviewPrompt(pr.title(), maskedDiff, "none", "none"));
+        Optional<AiReviewResult> ai = aiReviewService.review(
+                new ReviewPrompt(pr.title(), maskedDiff, context.changedMethodsText(), context.contextText()));
         if (ai.isPresent()) {
             AiReviewResult result = ai.get();
             review.setAiAvailable(true);
@@ -141,12 +156,25 @@ public class PullRequestReviewService {
             aiRisk = result.aiRisk().name();
 
             List<AiIssue> issues = result.issues().stream().limit(props.maxIssues()).toList();
-            GroundingGuard.ReviewCheck check = groundingGuard.checkReview(issues, files, Set.of());
+            GroundingGuard.ReviewCheck check = groundingGuard.checkReview(issues, files, context.refs());
             review.setFindingsBlocked(check.blocked());
-            check.kept().forEach(issue -> review.addIssue(toEntity(issue)));
+            for (AiIssue issue : check.kept()) {
+                ReviewIssue entity = toEntity(issue);
+                if (issue.relatedRef() != null) {
+                    context.related().stream().filter(r -> r.label().equals(issue.relatedRef())).findFirst()
+                            .ifPresent(r -> { entity.setRelatedFile(r.filePath()); entity.setRelatedLine(r.startLine()); });
+                }
+                // the rule already reported this caller? then don't show the same breaking change twice
+                boolean duplicate = entity.getIssueType() == IssueType.BREAKING_CHANGE && review.getIssues().stream()
+                        .anyMatch(i -> i.getSource() == IssueSource.RULE && Objects.equals(i.getRelatedFile(), entity.getRelatedFile()));
+                if (!duplicate) review.addIssue(entity);
+            }
         } else {
             notes.add("AI review not available right now — only the rule-based checks were run.");
         }
+
+        // One-click fixes on the exact lines (GitHub "suggested changes")
+        review.setSuggestionsPosted(suggestionService.post(token, repo.getFullName(), pr.number(), pr.headSha(), review));
 
         // 6. Risk
         boolean codeChanged = files.keySet().stream()
@@ -190,6 +218,23 @@ public class PullRequestReviewService {
                 ? gitHub.updateIssueComment(token, fullName, mine.get().id(), body)
                 : gitHub.createIssueComment(token, fullName, prNumber, body);
         return saved.htmlUrl();
+    }
+
+    private static ReviewIssue breakingIssue(BreakingChangeDetector.Finding f, Map<String, FileDiff> files) {
+        ReviewIssue e = new ReviewIssue();
+        e.setFileName(f.method().file());
+        FileDiff diff = files.get(f.method().file());
+        int line = f.method().headStartLine();
+        e.setLineNumber(diff != null && diff.isAddedLine(line) ? line : null);
+        e.setEndLine(e.getLineNumber());
+        e.setIssueType(IssueType.BREAKING_CHANGE);
+        e.setSource(IssueSource.RULE);
+        e.setMessage(f.message());
+        e.setSuggestionText("Update the call in " + f.callerClass() + "." + f.callerMethod()
+                + ", or keep the old version as an overload.");
+        e.setRelatedFile(f.callerFile());
+        e.setRelatedLine(f.callerLine());
+        return e;
     }
 
     private static ReviewIssue toEntity(AiIssue i) {

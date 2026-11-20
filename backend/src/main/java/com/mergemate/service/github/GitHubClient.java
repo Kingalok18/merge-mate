@@ -39,6 +39,15 @@ public interface GitHubClient {
     /** A file's text at a branch or commit, or null if it doesn't exist there. */
     String getFileContent(String token, String fullName, String path, String ref);
 
+    /**
+     * Posts ONE pull-request review with event "COMMENT" (never APPROVE or REQUEST_CHANGES)
+     * holding inline comments; comments with a ```suggestion block get GitHub's "Commit suggestion" button.
+     */
+    void createReview(String token, String fullName, int prNumber, String commitSha, List<InlineComment> comments);
+
+    /** startLine is null for a one-line comment. */
+    record InlineComment(String path, Integer startLine, int line, String body) {}
+
     record TreeFile(String path, long size) {}
 
     record RepoTree(String commitSha, List<TreeFile> files) {}

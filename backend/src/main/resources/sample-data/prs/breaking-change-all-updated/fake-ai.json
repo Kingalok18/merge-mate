@@ -1,0 +1,9 @@
+{
+  "summary": [
+    "PriceCalculator.calculateTotal now takes a region and only charges tax for \"IN\".",
+    "All callers (CheckoutController, OrderService and the tests) pass the new argument."
+  ],
+  "issues": [],
+  "aiRisk": "LOW",
+  "score": 8
+}

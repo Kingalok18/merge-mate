@@ -1,0 +1,47 @@
+diff --git a/src/main/java/com/shop/service/OrderService.java b/src/main/java/com/shop/service/OrderService.java
+--- a/src/main/java/com/shop/service/OrderService.java
++++ b/src/main/java/com/shop/service/OrderService.java
+@@ -39,7 +39,7 @@ public class OrderService {
+         User user = userService.getUserById(userId);
+         inventoryService.reserve(cart.items());
+ 
+-        BigDecimal total = priceCalculator.calculateTotal(cart, coupon);
++        BigDecimal total = priceCalculator.calculateTotal(cart, coupon, "IN");
+         String paymentId = paymentService.charge(user.id(), total);
+         if (paymentId == null) {
+             inventoryService.release(cart.items());
+diff --git a/src/main/java/com/shop/service/PriceCalculator.java b/src/main/java/com/shop/service/PriceCalculator.java
+--- a/src/main/java/com/shop/service/PriceCalculator.java
++++ b/src/main/java/com/shop/service/PriceCalculator.java
+@@ -37,8 +37,10 @@ public class PriceCalculator {
+         return amount.multiply(TAX_RATE).setScale(2, RoundingMode.HALF_UP);
+     }
+ 
+-    public BigDecimal calculateTotal(Cart cart, Coupon coupon) {
++    /** Tax is only charged for orders shipped inside India ("IN"). */
++    public BigDecimal calculateTotal(Cart cart, Coupon coupon, String region) {
+         BigDecimal afterDiscount = applyDiscount(calculateSubtotal(cart), coupon);
+-        return afterDiscount.add(calculateTax(afterDiscount));
++        BigDecimal tax = region.equals("IN") ? calculateTax(afterDiscount) : BigDecimal.ZERO;
++        return afterDiscount.add(tax);
+     }
+ }
+diff --git a/src/test/java/com/shop/service/PriceCalculatorTest.java b/src/test/java/com/shop/service/PriceCalculatorTest.java
+--- a/src/test/java/com/shop/service/PriceCalculatorTest.java
++++ b/src/test/java/com/shop/service/PriceCalculatorTest.java
+@@ -20,13 +20,13 @@ class PriceCalculatorTest {
+ 
+     @Test
+     void totalWithoutCouponAddsTax() {
+-        assertEquals(new BigDecimal("236.00"), calculator.calculateTotal(cartOf("100.00", 2), null));
++        assertEquals(new BigDecimal("236.00"), calculator.calculateTotal(cartOf("100.00", 2), null, "IN"));
+     }
+ 
+     @Test
+     void couponIsAppliedBeforeTax() {
+         Coupon tenPercent = new Coupon("WELCOME10", 10, false);
+-        assertEquals(new BigDecimal("212.40"), calculator.calculateTotal(cartOf("100.00", 2), tenPercent));
++        assertEquals(new BigDecimal("212.40"), calculator.calculateTotal(cartOf("100.00", 2), tenPercent, "IN"));
+     }
+ 
+     @Test

@@ -1,0 +1,17 @@
+{
+  "action": "opened",
+  "number": 10,
+  "pull_request": {
+    "number": 10,
+    "title": "Show customer display names",
+    "html_url": "https://github.com/demo-user/sample-shop/pull/10",
+    "user": { "login": "neha-s" },
+    "head": { "ref": "feature/display-name", "sha": "0c10000000000000000000000000000000000010" },
+    "base": { "ref": "main", "sha": "ba5e000000000000000000000000000000000001" },
+    "merged": false
+  },
+  "repository": {
+    "full_name": "demo-user/sample-shop",
+    "default_branch": "main"
+  }
+}

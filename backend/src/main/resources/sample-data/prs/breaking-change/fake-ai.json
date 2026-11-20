@@ -1,0 +1,19 @@
+{
+  "summary": [
+    "PriceCalculator.calculateTotal now takes a region and only charges tax for \"IN\".",
+    "OrderService and PriceCalculatorTest pass the new region argument."
+  ],
+  "issues": [
+    {
+      "file": "src/main/java/com/shop/service/PriceCalculator.java",
+      "line": 43, "endLine": 43,
+      "type": "BUG",
+      "message": "region.equals(\"IN\") throws a NullPointerException when region is null.",
+      "suggestion": "Compare the other way round, which is null-safe.",
+      "suggestedCode": "        BigDecimal tax = \"IN\".equals(region) ? calculateTax(afterDiscount) : BigDecimal.ZERO;",
+      "relatedRef": null
+    }
+  ],
+  "aiRisk": "MEDIUM",
+  "score": 6
+}

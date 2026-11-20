@@ -61,6 +61,10 @@ public class Review {
     private int findingsBlocked;
     private int suggestionsPosted;
 
+    /** The related code pieces given to the AI, one per line ("C1 CheckoutController.preview (...)"). */
+    @Column(columnDefinition = "TEXT")
+    private String contextSources;
+
     /** false when Gemini failed and only rule-based results were posted. */
     private boolean aiAvailable;
 

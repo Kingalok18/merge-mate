@@ -122,6 +122,31 @@ public class RealGitHubClient implements GitHubClient {
     }
 
     @Override
+    public void createReview(String token, String fullName, int prNumber, String commitSha, List<InlineComment> comments) {
+        List<Map<String, Object>> list = new java.util.ArrayList<>();
+        for (InlineComment c : comments) {
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("path", c.path());
+            m.put("line", c.line());
+            m.put("side", "RIGHT");   // the new version of the file
+            if (c.startLine() != null && c.startLine() < c.line()) {
+                m.put("start_line", c.startLine());
+                m.put("start_side", "RIGHT");
+            }
+            m.put("body", c.body());
+            list.add(m);
+        }
+        gitHubRestClient.post()
+                .uri("/repos/" + fullName + "/pulls/" + prNumber + "/reviews")
+                .header("Authorization", "Bearer " + token)
+                .body(Map.of("commit_id", commitSha, "event", "COMMENT",
+                        "body", "💡 MergeMate suggestions — click **Commit suggestion** to apply one.",
+                        "comments", list))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    @Override
     public RepoTree getTree(String token, String fullName, String branch) {
         Map<?, ?> branchInfo = gitHubRestClient.get()
                 .uri("/repos/" + fullName + "/branches/" + branch)

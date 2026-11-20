@@ -1,0 +1,19 @@
+{
+  "summary": [
+    "getUserById now returns null instead of throwing when the user doesn't exist.",
+    "Adds getDisplayName for showing a customer's name."
+  ],
+  "issues": [
+    {
+      "file": "src/main/java/com/shop/service/UserService.java",
+      "line": 19, "endLine": 20,
+      "type": "BUG",
+      "message": "Possible NullPointerException when the user is not found: getUserById now returns null and getDisplayName calls user.name().",
+      "suggestion": "Throw a clear exception instead of returning null.",
+      "suggestedCode": "        return userRepository.findById(id)\n                .orElseThrow(() -> new IllegalArgumentException(\"User not found: \" + id));",
+      "relatedRef": null
+    }
+  ],
+  "aiRisk": "MEDIUM",
+  "score": 5
+}

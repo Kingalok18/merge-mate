@@ -1,0 +1,17 @@
+{
+  "action": "opened",
+  "number": 8,
+  "pull_request": {
+    "number": 8,
+    "title": "Charge tax only for orders shipped in India",
+    "html_url": "https://github.com/demo-user/sample-shop/pull/8",
+    "user": { "login": "riya-dev" },
+    "head": { "ref": "feature/regional-tax", "sha": "b8ea000000000000000000000000000000000008" },
+    "base": { "ref": "main", "sha": "ba5e000000000000000000000000000000000001" },
+    "merged": false
+  },
+  "repository": {
+    "full_name": "demo-user/sample-shop",
+    "default_branch": "main"
+  }
+}
