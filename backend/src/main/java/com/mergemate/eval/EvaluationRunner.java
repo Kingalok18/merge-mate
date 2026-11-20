@@ -108,6 +108,10 @@ public class EvaluationRunner implements ApplicationRunner {
         }
         Long user1 = evalUser(-901L, "eval-bot");
         Long user2 = evalUser(-902L, "eval-bot-lines");
+        // leftovers from an evaluation that was stopped half-way
+        for (Long u : List.of(user1, user2)) {
+            repoRepository.findByUserIdOrderByCreatedAtDesc(u).forEach(r -> repoService.deleteRepo(u, r.getId()));
+        }
         Long methodRepo = repoService.addRepo(user1, REPO).id();
         Long lineRepo = repoService.addRepo(user2, REPO).id();
         try {
@@ -353,8 +357,9 @@ public class EvaluationRunner implements ApplicationRunner {
         report.append("## 2. Retrieval quality (Ask MergeMate)\n\n")
               .append(questions.size()).append(" questions, each labelled with the file/method that answers it. ")
               .append("Hit@5 = the right source is among the top 5 results.\n\n").append(table).append('\n')
-              .append(ragProps.fakeEmbeddings() ? "" : "Vector and hybrid search time includes one network call to Gemini to embed the question; "
-                      + "the cosine comparison itself takes about 1 ms.\n\n");
+              .append(ragProps.fakeEmbeddings() ? "" : "Timing note: the first search of each question includes one network call to Gemini to "
+                      + "embed it (~450 ms); later searches reuse the cached vector, so only the first row includes that call. "
+                      + "The cosine comparison itself takes about 1 ms; MySQL FULLTEXT about 8 ms.\n\n");
     }
 
     private int[] methodRange(String file, String method) {

@@ -1,7 +1,7 @@
 chunking,mode,hits,questions,hit_at_5,avg_ms
-JavaParser method chunks,HYBRID,18,20,0.900,432.98
-JavaParser method chunks,KEYWORD_ONLY,18,20,0.900,7.48
-JavaParser method chunks,VECTOR_ONLY,18,20,0.900,426.14
-60-line chunks,HYBRID,19,20,0.950,433.58
-60-line chunks,KEYWORD_ONLY,18,20,0.900,7.74
-60-line chunks,VECTOR_ONLY,20,20,1.000,425.58
+JavaParser method chunks,HYBRID,17,20,0.850,463.13
+JavaParser method chunks,KEYWORD_ONLY,16,20,0.800,8.94
+JavaParser method chunks,VECTOR_ONLY,18,20,0.900,5.92
+60-line chunks,HYBRID,19,20,0.950,23.14
+60-line chunks,KEYWORD_ONLY,17,20,0.850,10.85
+60-line chunks,VECTOR_ONLY,20,20,1.000,8.77
