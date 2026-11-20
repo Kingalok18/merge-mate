@@ -7,6 +7,9 @@ import AuthCallback from './pages/AuthCallback'
 import Dashboard from './pages/Dashboard'
 import Repositories from './pages/Repositories'
 import AskMergeMate from './pages/AskMergeMate'
+import Reviews from './pages/Reviews'
+import ReviewDetail from './pages/ReviewDetail'
+import BuildErrors from './pages/BuildErrors'
 
 // The logged-in user, available to every page via useUser()
 const UserContext = createContext(null)
@@ -44,6 +47,9 @@ export default function App() {
       <Route element={<ProtectedLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/repositories" element={<Repositories />} />
+        <Route path="/reviews" element={<Reviews />} />
+        <Route path="/reviews/:id" element={<ReviewDetail />} />
+        <Route path="/build-errors" element={<BuildErrors />} />
         <Route path="/ask" element={<AskMergeMate />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -5,6 +5,8 @@ import { useUser } from '../App'
 const links = [
   { to: '/', label: 'Dashboard' },
   { to: '/repositories', label: 'Repositories' },
+  { to: '/reviews', label: 'Reviews' },
+  { to: '/build-errors', label: 'Build Errors' },
   { to: '/ask', label: 'Ask MergeMate' },
 ]
 
