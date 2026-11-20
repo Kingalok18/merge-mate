@@ -98,11 +98,10 @@ All can go in `backend/local.properties` (git-ignored) or be real environment va
 
 In real mode (`GITHUB_FAKE=false`) the backend refuses to start with the placeholder `JWT_SECRET` / `TOKEN_KEY`.
 
-## Tests and evaluation
+## Evaluation
 
 ```
 cd backend
-mvn test                                                   # 128 tests (uses a mergemate_test database)
 mvn spring-boot:run -Dspring-boot.run.profiles=eval        # writes docs/results.md + docs/results/*.csv
 ```
 Set `AI_FAKE=false` and `RAG_FAKE=false` before the evaluation run to measure real Gemini; the report states
