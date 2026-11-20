@@ -1,5 +1,6 @@
 package com.mergemate.service;
 
+import com.mergemate.config.AppProperties;
 import com.mergemate.dto.AuthResponse;
 import com.mergemate.dto.GitHubProfile;
 import com.mergemate.dto.UserDto;
@@ -25,6 +26,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final TokenCipher tokenCipher;
     private final JwtUtil jwtUtil;
+    private final AppProperties props;
 
     /**
      * Called after a successful "Sign in with GitHub".
@@ -61,9 +63,12 @@ public class AuthService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found"));
     }
 
-    /** The user's GitHub token in plain text, used later to call the GitHub API. */
+    /** The user's GitHub token in plain text, used to call the GitHub API for them. */
     public String getGitHubToken(User user) {
         if (user.getGithubTokenEnc() == null) {
+            if (props.github().fake()) {
+                return "fake-token";   // demo user in offline mode; FakeGitHubClient ignores it
+            }
             throw new ApiException(HttpStatus.BAD_REQUEST, "No GitHub token. Please sign in with GitHub again.");
         }
         return tokenCipher.decrypt(user.getGithubTokenEnc());

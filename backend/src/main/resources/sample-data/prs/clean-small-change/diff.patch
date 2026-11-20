@@ -1,0 +1,45 @@
+diff --git a/src/main/java/com/shop/service/PriceCalculator.java b/src/main/java/com/shop/service/PriceCalculator.java
+--- a/src/main/java/com/shop/service/PriceCalculator.java
++++ b/src/main/java/com/shop/service/PriceCalculator.java
+@@ -15,6 +15,7 @@ import java.math.RoundingMode;
+ public class PriceCalculator {
+ 
+     private static final BigDecimal TAX_RATE = new BigDecimal("0.18");
++    private static final BigDecimal FREE_SHIPPING_FROM = new BigDecimal("499.00");
+ 
+     public BigDecimal calculateSubtotal(Cart cart) {
+         BigDecimal subtotal = BigDecimal.ZERO;
+@@ -41,4 +42,9 @@ public class PriceCalculator {
+         BigDecimal afterDiscount = applyDiscount(calculateSubtotal(cart), coupon);
+         return afterDiscount.add(calculateTax(afterDiscount));
+     }
++
++    /** Orders of Rs. 499 or more ship for free. */
++    public boolean isFreeShipping(BigDecimal total) {
++        return total != null && total.compareTo(FREE_SHIPPING_FROM) >= 0;
++    }
+ }
+diff --git a/src/test/java/com/shop/service/PriceCalculatorTest.java b/src/test/java/com/shop/service/PriceCalculatorTest.java
+--- a/src/test/java/com/shop/service/PriceCalculatorTest.java
++++ b/src/test/java/com/shop/service/PriceCalculatorTest.java
+@@ -9,6 +9,8 @@ import java.math.BigDecimal;
+ import java.util.List;
+ 
+ import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
+ 
+ class PriceCalculatorTest {
+ 
+@@ -34,4 +36,11 @@ class PriceCalculatorTest {
+         Coupon expired = new Coupon("OLD50", 50, true);
+         assertEquals(new BigDecimal("100.00"), calculator.applyDiscount(new BigDecimal("100.00"), expired));
+     }
++
++    @Test
++    void freeShippingFrom499() {
++        assertTrue(calculator.isFreeShipping(new BigDecimal("499.00")));
++        assertFalse(calculator.isFreeShipping(new BigDecimal("498.99")));
++        assertFalse(calculator.isFreeShipping(null));
++    }
+ }

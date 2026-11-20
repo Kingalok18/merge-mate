@@ -1,0 +1,7 @@
+# Keep LF line endings everywhere so diffs, line numbers and webhook
+# signatures of the sample fixtures are the same on every computer.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary

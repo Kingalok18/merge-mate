@@ -1,0 +1,74 @@
+package com.mergemate.service;
+
+import com.mergemate.entity.GitRepo;
+import com.mergemate.exception.ApiException;
+import com.mergemate.repository.GitRepoRepository;
+import com.mergemate.security.WebhookSignature;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import java.util.Set;
+
+/**
+ * Checks the signature of a GitHub webhook and decides what to do with it.
+ * The slow work (review, re-index, build explanation) runs in the background
+ * so GitHub gets a reply within its 10-second timeout.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class WebhookService {
+
+    private static final Set<String> REVIEW_ACTIONS = Set.of("opened", "synchronize", "reopened");
+
+    private final GitRepoRepository repoRepository;
+    private final ObjectMapper objectMapper;
+
+    public WebhookAction handle(Long repoId, String event, String signature, byte[] body) {
+        GitRepo repo = repoRepository.findById(repoId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Unknown repository"));
+
+        if (!WebhookSignature.isValid(repo.getWebhookSecret(), body, signature)) {
+            log.warn("Rejected webhook for repo {}: bad signature", repoId);
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid signature");
+        }
+
+        JsonNode payload = objectMapper.readTree(body);
+        WebhookAction action = route(event, payload);
+        log.info("Webhook for {} event={} -> {}", repo.getFullName(), event, action);
+
+        // Background jobs are started here in later phases:
+        //   REVIEW -> PullRequestReviewService (Phase 3)
+        //   EXPLAIN_BUILD -> BuildErrorService (Phase 4)
+        //   REINDEX -> IndexingService (Phase 5)
+        return action;
+    }
+
+    /** Pure routing rule, kept separate so it is easy to test and explain. */
+    static WebhookAction route(String event, JsonNode payload) {
+        if (event == null) {
+            return WebhookAction.IGNORED;
+        }
+        String action = payload.path("action").asString("");
+        return switch (event) {
+            case "ping" -> WebhookAction.PING;
+            case "pull_request" -> {
+                if (REVIEW_ACTIONS.contains(action)) yield WebhookAction.REVIEW;
+                if ("closed".equals(action) && payload.path("pull_request").path("merged").asBoolean(false)) {
+                    yield WebhookAction.REINDEX;
+                }
+                yield WebhookAction.IGNORED;
+            }
+            case "workflow_run" -> {
+                String conclusion = payload.path("workflow_run").path("conclusion").asString("");
+                yield "completed".equals(action) && "failure".equals(conclusion)
+                        ? WebhookAction.EXPLAIN_BUILD : WebhookAction.IGNORED;
+            }
+            default -> WebhookAction.IGNORED;
+        };
+    }
+}

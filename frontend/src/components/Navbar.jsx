@@ -2,7 +2,10 @@ import { NavLink } from 'react-router-dom'
 import { logout } from '../api'
 import { useUser } from '../App'
 
-const links = [{ to: '/', label: 'Dashboard' }]
+const links = [
+  { to: '/', label: 'Dashboard' },
+  { to: '/repositories', label: 'Repositories' },
+]
 
 export default function Navbar() {
   const user = useUser()
