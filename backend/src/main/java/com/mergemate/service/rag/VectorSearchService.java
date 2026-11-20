@@ -2,6 +2,7 @@ package com.mergemate.service.rag;
 
 import com.mergemate.entity.ChunkType;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * A repo's vectors are loaded from MySQL once and kept in memory (cleared after re-indexing).
  * For a few thousand chunks this brute-force loop takes a few milliseconds - no vector database needed.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class VectorSearchService {
@@ -32,7 +34,15 @@ public class VectorSearchService {
     public record Hit(long chunkId, double cosine) {}
 
     public List<Hit> search(Long repoId, String query, int limit, Set<ChunkType> types) {
-        float[] q = queryVectors.computeIfAbsent(query, embeddingService::embed);
+        float[] q;
+        try {
+            q = queryVectors.computeIfAbsent(query, embeddingService::embed);
+        } catch (RuntimeException e) {
+            // e.g. the free embedding quota is used up: hybrid search carries on with keywords only
+            log.warn("Meaning search unavailable ({}), using keyword search only",
+                    String.valueOf(e.getMessage()).lines().findFirst().orElse(""));
+            return List.of();
+        }
         if (queryVectors.size() > 500) queryVectors.clear();   // keep the cache small
         List<Hit> hits = new ArrayList<>();
         for (Entry e : vectors(repoId)) {

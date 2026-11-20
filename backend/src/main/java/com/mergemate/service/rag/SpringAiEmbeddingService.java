@@ -45,7 +45,9 @@ public class SpringAiEmbeddingService implements EmbeddingService {
             try {
                 return embeddingModel.embed(batch);
             } catch (RuntimeException e) {
-                if (attempt >= MAX_TRIES) throw e;
+                // a used-up DAILY quota won't come back within a minute: give up at once
+                boolean dailyQuota = String.valueOf(e.getMessage()).contains("PerDay");
+                if (attempt >= MAX_TRIES || dailyQuota) throw e;
                 log.warn("Embedding batch failed (attempt {}), waiting {} s: {}", attempt, waitMs / 1000,
                         String.valueOf(e.getMessage()).lines().findFirst().orElse(""));
                 sleep(waitMs);
