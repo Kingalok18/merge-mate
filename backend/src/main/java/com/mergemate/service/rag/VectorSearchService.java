@@ -24,13 +24,16 @@ public class VectorSearchService {
     private final JdbcTemplate jdbc;
     private final EmbeddingService embeddingService;
     private final Map<Long, List<Entry>> cache = new ConcurrentHashMap<>();
+    /** Same question asked again (or searched in another mode) -> no new embedding API call. */
+    private final Map<String, float[]> queryVectors = new ConcurrentHashMap<>();
 
     record Entry(long chunkId, ChunkType type, float[] vector) {}
 
     public record Hit(long chunkId, double cosine) {}
 
     public List<Hit> search(Long repoId, String query, int limit, Set<ChunkType> types) {
-        float[] q = embeddingService.embed(query);
+        float[] q = queryVectors.computeIfAbsent(query, embeddingService::embed);
+        if (queryVectors.size() > 500) queryVectors.clear();   // keep the cache small
         List<Hit> hits = new ArrayList<>();
         for (Entry e : vectors(repoId)) {
             if (types != null && !types.isEmpty() && !types.contains(e.type())) continue;

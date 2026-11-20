@@ -1,0 +1,16 @@
+method,breaking,expected_callers,rule_flagged,ai_diff_only,ai_with_context
+applyDiscount,true,1,2,true,true
+calculateSubtotal,true,1,2,true,true
+calculateTotal,true,4,4,true,true
+cancelOrder,true,1,1,true,true
+charge,true,1,1,true,true
+createUser,true,1,1,true,true
+findValidCoupon,true,2,2,true,true
+getOrdersForUser,true,1,1,true,true
+getUserById,true,3,4,true,true
+isInStock,true,1,2,true,true
+sendWelcome,false,1,0,false,false
+sendOrderConfirmation,false,1,0,false,false
+reserve,false,1,0,false,false
+release,false,1,0,false,false
+refund,false,1,0,false,false

@@ -1,0 +1,22 @@
+[
+  { "question": "Where is user login handled?", "file": "src/main/java/com/shop/service/AuthService.java", "method": "login" },
+  { "question": "Who calls calculateTotal?", "file": "src/main/java/com/shop/controller/CheckoutController.java", "method": "preview" },
+  { "question": "How is the order total calculated?", "file": "src/main/java/com/shop/service/PriceCalculator.java", "method": "calculateTotal" },
+  { "question": "Where is tax calculated?", "file": "src/main/java/com/shop/service/PriceCalculator.java", "method": "calculateTax" },
+  { "question": "How are coupons validated?", "file": "src/main/java/com/shop/service/CouponService.java", "method": "findValidCoupon" },
+  { "question": "Where do we check if a product is in stock?", "file": "src/main/java/com/shop/service/InventoryService.java", "method": "isInStock" },
+  { "question": "How is stock reserved for an order?", "file": "src/main/java/com/shop/service/InventoryService.java", "method": "reserve" },
+  { "question": "Where is the customer charged for an order?", "file": "src/main/java/com/shop/service/PaymentService.java", "method": "charge" },
+  { "question": "How are refunds done when an order is cancelled?", "file": "src/main/java/com/shop/service/OrderService.java", "method": "cancelOrder" },
+  { "question": "Where is the order confirmation email sent?", "file": "src/main/java/com/shop/service/EmailService.java", "method": "sendOrderConfirmation" },
+  { "question": "How does a new user register?", "file": "src/main/java/com/shop/service/AuthService.java", "method": "register" },
+  { "question": "How is a user found by email address?", "file": "src/main/java/com/shop/service/UserService.java", "method": "findByEmail" },
+  { "question": "Which endpoint previews the checkout price?", "file": "src/main/java/com/shop/controller/CheckoutController.java", "method": "preview" },
+  { "question": "How do I place an order through the API?", "file": "src/main/java/com/shop/controller/OrderController.java", "method": "placeOrder" },
+  { "question": "Where is logout handled?", "file": "src/main/java/com/shop/controller/AuthController.java", "method": "logout" },
+  { "question": "How is the discount applied to the price?", "file": "src/main/java/com/shop/service/PriceCalculator.java", "method": "applyDiscount" },
+  { "question": "Where is the welcome email sent to new users?", "file": "src/main/java/com/shop/service/EmailService.java", "method": "sendWelcome" },
+  { "question": "What happens when payment fails while placing an order?", "file": "src/main/java/com/shop/service/OrderService.java", "method": "placeOrder" },
+  { "question": "Which port does the shop app run on?", "file": "src/main/resources/application.properties", "method": null },
+  { "question": "How is a user's name updated?", "file": "src/main/java/com/shop/service/UserService.java", "method": "updateName" }
+]

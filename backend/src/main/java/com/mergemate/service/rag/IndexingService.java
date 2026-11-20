@@ -67,12 +67,20 @@ public class IndexingService {
     }
 
     public IndexResult index(Long repoId) {
+        return index(repoId, true);
+    }
+
+    /**
+     * @param methodChunks true = JavaParser method/class chunks (normal);
+     *                     false = Java files cut into 60-line chunks like any text (only for the evaluation)
+     */
+    public IndexResult index(Long repoId, boolean methodChunks) {
         GitRepo repo = repoRepository.findWithUserById(repoId)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown repository " + repoId));
         repo.setIndexStatus(IndexStatus.INDEXING);
         repoRepository.save(repo);   // keep using our copy: its owner (user) is already loaded
         try {
-            IndexResult result = build(repo);
+            IndexResult result = build(repo, methodChunks);
             repo.setIndexStatus(IndexStatus.READY);
             repo.setLastIndexedAt(LocalDateTime.now());
             repo.setChunkCount(result.chunks());
@@ -86,7 +94,7 @@ public class IndexingService {
         }
     }
 
-    private IndexResult build(GitRepo repo) {
+    private IndexResult build(GitRepo repo, boolean methodChunks) {
         Long repoId = repo.getId();
         String token = authService.getGitHubToken(repo.getUser());
         GitHubClient.RepoTree tree = gitHub.getTree(token, repo.getFullName(), repo.getDefaultBranch());
@@ -100,7 +108,7 @@ public class IndexingService {
                 skipped++;
                 continue;
             }
-            if (file.path().endsWith(".java")) {
+            if (methodChunks && file.path().endsWith(".java")) {
                 var parsed = javaParser.parse(file.path(), content);
                 if (parsed.isPresent()) {
                     chunks.addAll(chunking.javaChunks(repoId, parsed.get()));

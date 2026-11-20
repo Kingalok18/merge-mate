@@ -43,7 +43,7 @@ class AuthControllerTest {
     void configIsPublicAndShowsGitHubLoginUrl() throws Exception {
         mvc.perform(get("/api/auth/config"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.githubLoginUrl").value("http://localhost:8080/oauth2/authorization/github"))
+                .andExpect(jsonPath("$.githubLoginPath").value("/oauth2/authorization/github"))
                 .andExpect(jsonPath("$.demoLogin").value(true));
     }
 

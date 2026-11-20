@@ -1,0 +1,16 @@
+case,planted,detected,masked
+AWS key in Java,true,true,true
+AWS key in properties,true,true,true
+AWS key in a comment,true,true,true
+GitHub token in YAML,true,true,true
+GitHub token in a script,true,true,true
+Private key,true,true,true
+Password in Java,true,true,true
+Password in JavaScript,true,true,true
+Password in config,true,true,true
+.env file added,true,true,true
+Password hint,false,false,
+AWS region,false,false,
+Comment about passwords,false,false,
+Token from header,false,false,
+Certificate (public),false,false,

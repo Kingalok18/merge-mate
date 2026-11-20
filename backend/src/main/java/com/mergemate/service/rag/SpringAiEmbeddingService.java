@@ -18,7 +18,8 @@ import java.util.List;
 @ConditionalOnProperty(name = "app.rag.fake-embeddings", havingValue = "false")
 public class SpringAiEmbeddingService implements EmbeddingService {
 
-    private static final int MAX_TRIES = 5;
+    private static final int MAX_TRIES = 6;
+    private static final long MAX_WAIT_MS = 60_000;   // the free tier's limit is per minute
 
     private final EmbeddingModel embeddingModel;
     private final int batchSize;
@@ -39,15 +40,16 @@ public class SpringAiEmbeddingService implements EmbeddingService {
     }
 
     private List<float[]> embedWithRetry(List<String> batch) {
-        long waitMs = 2_000;
+        long waitMs = 5_000;
         for (int attempt = 1; ; attempt++) {
             try {
                 return embeddingModel.embed(batch);
             } catch (RuntimeException e) {
                 if (attempt >= MAX_TRIES) throw e;
-                log.warn("Embedding batch failed (attempt {}): {} - waiting {} ms", attempt, e.getMessage(), waitMs);
+                log.warn("Embedding batch failed (attempt {}), waiting {} s: {}", attempt, waitMs / 1000,
+                        String.valueOf(e.getMessage()).lines().findFirst().orElse(""));
                 sleep(waitMs);
-                waitMs *= 2;   // 2s, 4s, 8s, 16s
+                waitMs = Math.min(waitMs * 2, MAX_WAIT_MS);   // 5s, 10s, 20s, 40s, 60s
             }
         }
     }

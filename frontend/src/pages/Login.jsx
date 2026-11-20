@@ -41,7 +41,7 @@ export default function Login() {
         {error && <p className="mt-6 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
         <a
-          href={config?.githubLoginUrl}
+          href={config && import.meta.env.VITE_API_URL + config.githubLoginPath}
           aria-disabled={!config}
           className={`mt-8 flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 ${
             config ? '' : 'pointer-events-none opacity-50'

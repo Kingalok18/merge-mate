@@ -26,11 +26,15 @@ public class AuthController {
     private final AuthService authService;
     private final AppProperties props;
 
-    /** Tells the login page where the GitHub button goes and if demo login is allowed. */
+    /**
+     * Tells the login page where the GitHub button goes and if demo login is allowed.
+     * The path is relative: the browser uses the same backend address it already talks to
+     * (PUBLIC_URL may be an ngrok address meant only for GitHub webhooks).
+     */
     @GetMapping("/config")
     public Map<String, Object> config() {
         return Map.of(
-                "githubLoginUrl", props.publicUrl() + "/oauth2/authorization/github",
+                "githubLoginPath", "/oauth2/authorization/github",
                 "demoLogin", props.github().fake());
     }
 

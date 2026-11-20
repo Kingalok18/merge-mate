@@ -24,7 +24,27 @@ public class GroundingGuard {
 
     public record ReviewCheck(List<AiIssue> kept, int blocked, int movedToSummary) {}
 
+    /** Running totals for the evaluation report (experiment 3). */
+    public record Totals(int blocked, int movedToSummary, List<String> blockedFindings) {}
+
+    private final java.util.concurrent.atomic.AtomicInteger totalBlocked = new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger totalMoved = new java.util.concurrent.atomic.AtomicInteger();
+    private final List<String> blockedLog = java.util.Collections.synchronizedList(new ArrayList<>());
+
+    public Totals totalsAndReset() {
+        Totals t = new Totals(totalBlocked.getAndSet(0), totalMoved.getAndSet(0), List.copyOf(blockedLog));
+        blockedLog.clear();
+        return t;
+    }
+
     public ReviewCheck checkReview(List<AiIssue> issues, Map<String, FileDiff> changedFiles, Set<String> contextRefs) {
+        ReviewCheck result = check(issues, changedFiles, contextRefs);
+        totalBlocked.addAndGet(result.blocked());
+        totalMoved.addAndGet(result.movedToSummary());
+        return result;
+    }
+
+    private ReviewCheck check(List<AiIssue> issues, Map<String, FileDiff> changedFiles, Set<String> contextRefs) {
         List<AiIssue> kept = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         int blocked = 0;
@@ -38,6 +58,7 @@ public class GroundingGuard {
             // Rule 1: the file must exist in the PR (or a real context chunk for breaking changes)
             if (file == null && !groundedBreakingChange) {
                 log.info("Guard blocked finding for {} (not in this PR): {}", issue.file(), issue.message());
+                if (blockedLog.size() < 200) blockedLog.add(issue.file() + ":" + issue.line() + " (" + issue.type() + ") " + issue.message());
                 blocked++;
                 continue;
             }
