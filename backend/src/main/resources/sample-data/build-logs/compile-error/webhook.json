@@ -1,0 +1,19 @@
+{
+  "action": "completed",
+  "workflow_run": {
+    "id": 90002,
+    "name": "CI",
+    "conclusion": "failure",
+    "head_sha": "f2a0000000000000000000000000000000000002",
+    "html_url": "https://github.com/demo-user/sample-shop/actions/runs/90002",
+    "pull_requests": [
+      {
+        "number": 2
+      }
+    ]
+  },
+  "repository": {
+    "full_name": "demo-user/sample-shop",
+    "default_branch": "main"
+  }
+}

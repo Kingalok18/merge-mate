@@ -1,0 +1,118 @@
+2026-11-18T10:10:00.1234567Z ##[group]Run actions/checkout@v4
+2026-11-18T10:10:01.1234568Z Syncing repository: demo-user/sample-shop
+2026-11-18T10:10:02.1234569Z ##[endgroup]
+2026-11-18T10:10:03.1234570Z ##[group]Run actions/setup-java@v4
+2026-11-18T10:10:04.1234571Z Java 21.0.5 was downloaded
+2026-11-18T10:10:05.1234572Z ##[endgroup]
+2026-11-18T10:10:06.1234573Z ##[group]Run mvn -B verify
+2026-11-18T10:10:07.1234574Z env:
+2026-11-18T10:10:08.1234575Z   SPRING_DATASOURCE_PASSWORD="ci-db-pass-42"
+2026-11-18T10:10:09.1234576Z [[1;34mINFO[m] Scanning for projects...
+2026-11-18T10:10:10.1234577Z [[1;34mINFO[m] ------------------< com.shop:sample-shop >------------------
+2026-11-18T10:10:11.1234578Z [[1;34mINFO[m] Building sample-shop 1.0.0
+2026-11-18T10:10:12.1234579Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-1/1.1/lib-1-1.1.jar (12 kB at 1.1 MB/s)
+2026-11-18T10:10:13.1234580Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-2/1.2/lib-2-1.2.jar (22 kB at 1.2 MB/s)
+2026-11-18T10:10:14.1234581Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-3/1.3/lib-3-1.3.jar (32 kB at 1.3 MB/s)
+2026-11-18T10:10:15.1234582Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-4/1.4/lib-4-1.4.jar (42 kB at 1.4 MB/s)
+2026-11-18T10:10:16.1234583Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-5/1.5/lib-5-1.5.jar (52 kB at 1.5 MB/s)
+2026-11-18T10:10:17.1234584Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-6/1.6/lib-6-1.6.jar (62 kB at 1.6 MB/s)
+2026-11-18T10:10:18.1234585Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-7/1.7/lib-7-1.7.jar (72 kB at 1.7 MB/s)
+2026-11-18T10:10:19.1234586Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-8/1.8/lib-8-1.8.jar (82 kB at 1.8 MB/s)
+2026-11-18T10:10:20.1234587Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-9/1.9/lib-9-1.9.jar (92 kB at 1.9 MB/s)
+2026-11-18T10:10:21.1234588Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-10/1.10/lib-10-1.10.jar (102 kB at 1.10 MB/s)
+2026-11-18T10:10:22.1234589Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-11/1.11/lib-11-1.11.jar (112 kB at 1.11 MB/s)
+2026-11-18T10:10:23.1234590Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-12/1.12/lib-12-1.12.jar (122 kB at 1.12 MB/s)
+2026-11-18T10:10:24.1234591Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-13/1.13/lib-13-1.13.jar (132 kB at 1.13 MB/s)
+2026-11-18T10:10:25.1234592Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-14/1.14/lib-14-1.14.jar (142 kB at 1.14 MB/s)
+2026-11-18T10:10:26.1234593Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-15/1.15/lib-15-1.15.jar (152 kB at 1.15 MB/s)
+2026-11-18T10:10:27.1234594Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-16/1.16/lib-16-1.16.jar (162 kB at 1.16 MB/s)
+2026-11-18T10:10:28.1234595Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-17/1.17/lib-17-1.17.jar (172 kB at 1.17 MB/s)
+2026-11-18T10:10:29.1234596Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-18/1.18/lib-18-1.18.jar (182 kB at 1.18 MB/s)
+2026-11-18T10:10:30.1234597Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-19/1.19/lib-19-1.19.jar (192 kB at 1.19 MB/s)
+2026-11-18T10:10:31.1234598Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-20/1.20/lib-20-1.20.jar (202 kB at 1.20 MB/s)
+2026-11-18T10:10:32.1234599Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-21/1.21/lib-21-1.21.jar (212 kB at 1.21 MB/s)
+2026-11-18T10:10:33.1234600Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-22/1.22/lib-22-1.22.jar (222 kB at 1.22 MB/s)
+2026-11-18T10:10:34.1234601Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-23/1.23/lib-23-1.23.jar (232 kB at 1.23 MB/s)
+2026-11-18T10:10:35.1234602Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-24/1.24/lib-24-1.24.jar (242 kB at 1.24 MB/s)
+2026-11-18T10:10:36.1234603Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-25/1.25/lib-25-1.25.jar (252 kB at 1.25 MB/s)
+2026-11-18T10:10:37.1234604Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-26/1.26/lib-26-1.26.jar (262 kB at 1.26 MB/s)
+2026-11-18T10:10:38.1234605Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-27/1.27/lib-27-1.27.jar (272 kB at 1.27 MB/s)
+2026-11-18T10:10:39.1234606Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-28/1.28/lib-28-1.28.jar (282 kB at 1.28 MB/s)
+2026-11-18T10:10:40.1234607Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-29/1.29/lib-29-1.29.jar (292 kB at 1.29 MB/s)
+2026-11-18T10:10:41.1234608Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-30/1.30/lib-30-1.30.jar (302 kB at 1.30 MB/s)
+2026-11-18T10:10:42.1234609Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-31/1.31/lib-31-1.31.jar (312 kB at 1.31 MB/s)
+2026-11-18T10:10:43.1234610Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-32/1.32/lib-32-1.32.jar (322 kB at 1.32 MB/s)
+2026-11-18T10:10:44.1234611Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-33/1.33/lib-33-1.33.jar (332 kB at 1.33 MB/s)
+2026-11-18T10:10:45.1234612Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-34/1.34/lib-34-1.34.jar (342 kB at 1.34 MB/s)
+2026-11-18T10:10:46.1234613Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-35/1.35/lib-35-1.35.jar (352 kB at 1.35 MB/s)
+2026-11-18T10:10:47.1234614Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-36/1.36/lib-36-1.36.jar (362 kB at 1.36 MB/s)
+2026-11-18T10:10:48.1234615Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-37/1.37/lib-37-1.37.jar (372 kB at 1.37 MB/s)
+2026-11-18T10:10:49.1234616Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-38/1.38/lib-38-1.38.jar (382 kB at 1.38 MB/s)
+2026-11-18T10:10:50.1234617Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-39/1.39/lib-39-1.39.jar (392 kB at 1.39 MB/s)
+2026-11-18T10:10:51.1234618Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-40/1.40/lib-40-1.40.jar (402 kB at 1.40 MB/s)
+2026-11-18T10:10:52.1234619Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-41/1.41/lib-41-1.41.jar (412 kB at 1.41 MB/s)
+2026-11-18T10:10:53.1234620Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-42/1.42/lib-42-1.42.jar (422 kB at 1.42 MB/s)
+2026-11-18T10:10:54.1234621Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-43/1.43/lib-43-1.43.jar (432 kB at 1.43 MB/s)
+2026-11-18T10:10:55.1234622Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-44/1.44/lib-44-1.44.jar (442 kB at 1.44 MB/s)
+2026-11-18T10:10:56.1234623Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-45/1.45/lib-45-1.45.jar (452 kB at 1.45 MB/s)
+2026-11-18T10:10:57.1234624Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-46/1.46/lib-46-1.46.jar (462 kB at 1.46 MB/s)
+2026-11-18T10:10:58.1234625Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-47/1.47/lib-47-1.47.jar (472 kB at 1.47 MB/s)
+2026-11-18T10:10:59.1234626Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-48/1.48/lib-48-1.48.jar (482 kB at 1.48 MB/s)
+2026-11-18T10:11:00.1234627Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-49/1.49/lib-49-1.49.jar (492 kB at 1.49 MB/s)
+2026-11-18T10:11:01.1234628Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-50/1.50/lib-50-1.50.jar (502 kB at 1.50 MB/s)
+2026-11-18T10:11:02.1234629Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-51/1.51/lib-51-1.51.jar (512 kB at 1.51 MB/s)
+2026-11-18T10:11:03.1234630Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-52/1.52/lib-52-1.52.jar (522 kB at 1.52 MB/s)
+2026-11-18T10:11:04.1234631Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-53/1.53/lib-53-1.53.jar (532 kB at 1.53 MB/s)
+2026-11-18T10:11:05.1234632Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-54/1.54/lib-54-1.54.jar (542 kB at 1.54 MB/s)
+2026-11-18T10:11:06.1234633Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-55/1.55/lib-55-1.55.jar (552 kB at 1.55 MB/s)
+2026-11-18T10:11:07.1234634Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-56/1.56/lib-56-1.56.jar (562 kB at 1.56 MB/s)
+2026-11-18T10:11:08.1234635Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-57/1.57/lib-57-1.57.jar (572 kB at 1.57 MB/s)
+2026-11-18T10:11:09.1234636Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-58/1.58/lib-58-1.58.jar (582 kB at 1.58 MB/s)
+2026-11-18T10:11:10.1234637Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-59/1.59/lib-59-1.59.jar (592 kB at 1.59 MB/s)
+2026-11-18T10:11:11.1234638Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-60/1.60/lib-60-1.60.jar (602 kB at 1.60 MB/s)
+2026-11-18T10:11:12.1234639Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-61/1.61/lib-61-1.61.jar (612 kB at 1.61 MB/s)
+2026-11-18T10:11:13.1234640Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-62/1.62/lib-62-1.62.jar (622 kB at 1.62 MB/s)
+2026-11-18T10:11:14.1234641Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-63/1.63/lib-63-1.63.jar (632 kB at 1.63 MB/s)
+2026-11-18T10:11:15.1234642Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-64/1.64/lib-64-1.64.jar (642 kB at 1.64 MB/s)
+2026-11-18T10:11:16.1234643Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-65/1.65/lib-65-1.65.jar (652 kB at 1.65 MB/s)
+2026-11-18T10:11:17.1234644Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-66/1.66/lib-66-1.66.jar (662 kB at 1.66 MB/s)
+2026-11-18T10:11:18.1234645Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-67/1.67/lib-67-1.67.jar (672 kB at 1.67 MB/s)
+2026-11-18T10:11:19.1234646Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-68/1.68/lib-68-1.68.jar (682 kB at 1.68 MB/s)
+2026-11-18T10:11:20.1234647Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-69/1.69/lib-69-1.69.jar (692 kB at 1.69 MB/s)
+2026-11-18T10:11:21.1234648Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-70/1.70/lib-70-1.70.jar (702 kB at 1.70 MB/s)
+2026-11-18T10:11:22.1234649Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-71/1.71/lib-71-1.71.jar (712 kB at 1.71 MB/s)
+2026-11-18T10:11:23.1234650Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-72/1.72/lib-72-1.72.jar (722 kB at 1.72 MB/s)
+2026-11-18T10:11:24.1234651Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-73/1.73/lib-73-1.73.jar (732 kB at 1.73 MB/s)
+2026-11-18T10:11:25.1234652Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-74/1.74/lib-74-1.74.jar (742 kB at 1.74 MB/s)
+2026-11-18T10:11:26.1234653Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-75/1.75/lib-75-1.75.jar (752 kB at 1.75 MB/s)
+2026-11-18T10:11:27.1234654Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-76/1.76/lib-76-1.76.jar (762 kB at 1.76 MB/s)
+2026-11-18T10:11:28.1234655Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-77/1.77/lib-77-1.77.jar (772 kB at 1.77 MB/s)
+2026-11-18T10:11:29.1234656Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-78/1.78/lib-78-1.78.jar (782 kB at 1.78 MB/s)
+2026-11-18T10:11:30.1234657Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-79/1.79/lib-79-1.79.jar (792 kB at 1.79 MB/s)
+2026-11-18T10:11:31.1234658Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-80/1.80/lib-80-1.80.jar (802 kB at 1.80 MB/s)
+2026-11-18T10:11:32.1234659Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-81/1.81/lib-81-1.81.jar (812 kB at 1.81 MB/s)
+2026-11-18T10:11:33.1234660Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-82/1.82/lib-82-1.82.jar (822 kB at 1.82 MB/s)
+2026-11-18T10:11:34.1234661Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-83/1.83/lib-83-1.83.jar (832 kB at 1.83 MB/s)
+2026-11-18T10:11:35.1234662Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-84/1.84/lib-84-1.84.jar (842 kB at 1.84 MB/s)
+2026-11-18T10:11:36.1234663Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-85/1.85/lib-85-1.85.jar (852 kB at 1.85 MB/s)
+2026-11-18T10:11:37.1234664Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-86/1.86/lib-86-1.86.jar (862 kB at 1.86 MB/s)
+2026-11-18T10:11:38.1234665Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-87/1.87/lib-87-1.87.jar (872 kB at 1.87 MB/s)
+2026-11-18T10:11:39.1234666Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-88/1.88/lib-88-1.88.jar (882 kB at 1.88 MB/s)
+2026-11-18T10:11:40.1234667Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-89/1.89/lib-89-1.89.jar (892 kB at 1.89 MB/s)
+2026-11-18T10:11:41.1234668Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-90/1.90/lib-90-1.90.jar (902 kB at 1.90 MB/s)
+2026-11-18T10:11:42.1234669Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-91/1.91/lib-91-1.91.jar (912 kB at 1.91 MB/s)
+2026-11-18T10:11:43.1234670Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-92/1.92/lib-92-1.92.jar (922 kB at 1.92 MB/s)
+2026-11-18T10:11:44.1234671Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-93/1.93/lib-93-1.93.jar (932 kB at 1.93 MB/s)
+2026-11-18T10:11:45.1234672Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-94/1.94/lib-94-1.94.jar (942 kB at 1.94 MB/s)
+2026-11-18T10:11:46.1234673Z [[1;34mINFO[m] Downloaded from central: https://repo.maven.apache.org/maven2/org/example/lib-95/1.95/lib-95-1.95.jar (952 kB at 1.95 MB/s)
+2026-11-18T10:11:47.1234674Z [[1;34mINFO[m] --- compiler:3.13.0:compile (default-compile) @ sample-shop ---
+2026-11-18T10:11:48.1234675Z [[1;34mINFO[m] Compiling 16 source files with javac [debug release 21] to target/classes
+2026-11-18T10:11:49.1234676Z [[1;31mERROR[m] COMPILATION ERROR :
+2026-11-18T10:11:50.1234677Z [[1;31mERROR[m] /home/runner/work/sample-shop/sample-shop/src/main/java/com/shop/controller/CheckoutController.java:[49,46] method calculateTotal in class com.shop.service.PriceCalculator cannot be applied to given types;
+2026-11-18T10:11:51.1234678Z   required: com.shop.model.Cart,com.shop.model.Coupon,java.lang.String
+2026-11-18T10:11:52.1234679Z   found:    com.shop.model.Cart,com.shop.model.Coupon
+2026-11-18T10:11:53.1234680Z   reason: actual and formal argument lists differ in length
+2026-11-18T10:11:54.1234681Z [[1;34mINFO[m] 1 error
+2026-11-18T10:11:55.1234682Z [[1;34mINFO[m] BUILD FAILURE
+2026-11-18T10:11:56.1234683Z [[1;31mERROR[m] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.13.0:compile (default-compile) on project sample-shop: Compilation failure
+2026-11-18T10:11:57.1234684Z ##[error]Process completed with exit code 1.

@@ -5,6 +5,7 @@ import com.mergemate.dto.RepoDto;
 import com.mergemate.security.WebhookSignature;
 import com.mergemate.service.AuthService;
 import com.mergemate.service.RepoService;
+import com.mergemate.service.build.BuildErrorService;
 import com.mergemate.service.review.PullRequestReviewService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,7 +34,8 @@ class WebhookControllerTest {
     @Autowired MockMvc mvc;
     @Autowired AuthService authService;
     @Autowired RepoService repoService;
-    @MockitoBean PullRequestReviewService reviewService;   // only check that a review is started
+    @MockitoBean PullRequestReviewService reviewService;   // only check that the work is started
+    @MockitoBean BuildErrorService buildErrorService;
 
     private RepoDto repo;
     private byte[] samplePayload;
@@ -58,6 +60,21 @@ class WebhookControllerTest {
 
         verify(reviewService).reviewAsync(eq(repo.id()), argThat(pr -> pr.number() == 1
                 && pr.headSha().equals("c1ea0000000000000000000000000000000000a1")));
+    }
+
+    @Test
+    void failedBuildStartsTheExplainer() throws Exception {
+        byte[] run = new ClassPathResource("sample-data/build-logs/failing-test/webhook.json").getContentAsByteArray();
+        mvc.perform(post("/api/webhook/" + repo.id())
+                        .header("X-GitHub-Event", "workflow_run")
+                        .header("X-Hub-Signature-256", WebhookSignature.sign(repo.webhookSecret(), run))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(run))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.action").value("EXPLAIN_BUILD"));
+
+        verify(buildErrorService).explainAsync(eq(repo.id()), argThat(r -> r.runId() == 90001 && r.prNumber() == 1));
+        verifyNoInteractions(reviewService);
     }
 
     @Test

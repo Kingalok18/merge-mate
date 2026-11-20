@@ -33,6 +33,11 @@ public interface GitHubClient {
 
     IssueComment updateIssueComment(String token, String fullName, long commentId, String body);
 
+    /** Log of the first failed job of a workflow run, or null if there is none. */
+    JobLog getFailedJobLog(String token, String fullName, long runId);
+
+    record JobLog(String jobName, String log) {}
+
     record PrFile(String filename, String status, int additions, int deletions, String patch) {}
 
     record IssueComment(long id, String body, @com.fasterxml.jackson.annotation.JsonProperty("html_url") String htmlUrl) {}

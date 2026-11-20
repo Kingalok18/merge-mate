@@ -1,6 +1,8 @@
 package com.mergemate.service.ai;
 
 import com.mergemate.dto.AiReviewResult;
+import com.mergemate.dto.BuildErrorExplanation;
+import com.mergemate.entity.BuildErrorType;
 import com.mergemate.entity.RiskLevel;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -28,6 +30,7 @@ public class FakeAiService implements AiReviewService {
 
     private final Map<String, AiReviewResult> cannedByTitle = new HashMap<>();
     private volatile ReviewPrompt lastPrompt;
+    private volatile String lastBuildLog;
 
     public FakeAiService(ObjectMapper objectMapper) throws IOException {
         var resolver = new PathMatchingResourcePatternResolver();
@@ -52,8 +55,60 @@ public class FakeAiService implements AiReviewService {
                 List.of(), RiskLevel.LOW, 8));
     }
 
+    /**
+     * Offline build explanation: recognises the most common Maven failures by keywords
+     * and quotes the important log line.
+     */
+    @Override
+    public Optional<BuildErrorExplanation> explainBuild(String workflow, String job, String log) {
+        lastBuildLog = log;
+        if (log.contains("COMPILATION ERROR") || log.contains("cannot find symbol")
+                || log.contains("cannot be applied to given types")) {
+            String errorLine = errorLine(log, ".java:[");
+            return Optional.of(new BuildErrorExplanation(BuildErrorType.COMPILE_ERROR,
+                    "The Java code did not compile: " + errorLine,
+                    "The code calls a method, class or variable in a way that doesn't match its definition, "
+                            + "so the compiler stopped before any tests could run.",
+                    "Open the file and line shown in the error, fix the call so it matches the method's "
+                            + "parameters, then run `mvn compile` locally before pushing."));
+        }
+        if (log.contains("Tests run:") && (log.contains("FAILURE") || log.contains("<<< FAIL"))) {
+            String errorLine = errorLine(log, "expected");
+            return Optional.of(new BuildErrorExplanation(BuildErrorType.TEST_FAILURE,
+                    "A unit test failed: " + errorLine,
+                    "The test expected one value but the code produced another, so the code's behaviour "
+                            + "changed (or the test is out of date).",
+                    "Run the failing test locally with `mvn test -Dtest=<TestName>`, compare the expected "
+                            + "and actual values, then fix the code or update the test."));
+        }
+        String errorLine = errorLine(log, "");
+        if (log.contains("Could not resolve dependencies")) {
+            return Optional.of(new BuildErrorExplanation(BuildErrorType.DEPENDENCY_ERROR,
+                    "Maven could not download a dependency: " + errorLine,
+                    "A library version in pom.xml doesn't exist or the repository is unreachable.",
+                    "Check the dependency's groupId, artifactId and version in pom.xml."));
+        }
+        return Optional.of(new BuildErrorExplanation(BuildErrorType.OTHER,
+                "The " + job + " job failed: " + errorLine,
+                "The offline explainer could not recognise this kind of failure.",
+                "Open the full log on GitHub and look for the first error message."));
+    }
+
+    /** The most useful "[ERROR]" line: the first one containing hint, else the first one. */
+    private static String errorLine(String log, String hint) {
+        var errors = log.lines().filter(l -> l.startsWith("[ERROR]"))
+                .map(l -> l.substring("[ERROR]".length()).trim()).filter(l -> !l.isEmpty()).toList();
+        return errors.stream().filter(l -> l.contains(hint)).findFirst()
+                .or(() -> errors.stream().findFirst())
+                .orElse("(no [ERROR] line in the log)");
+    }
+
     /** The last prompt "sent to the AI" - lets tests check that secrets were masked. */
     public ReviewPrompt getLastPrompt() {
         return lastPrompt;
+    }
+
+    public String getLastBuildLog() {
+        return lastBuildLog;
     }
 }

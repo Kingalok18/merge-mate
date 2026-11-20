@@ -121,6 +121,38 @@ public class RealGitHubClient implements GitHubClient {
                 .body(IssueComment.class);
     }
 
+    @Override
+    public JobLog getFailedJobLog(String token, String fullName, long runId) {
+        Map<?, ?> jobs = gitHubRestClient.get()
+                .uri("/repos/" + fullName + "/actions/runs/" + runId + "/jobs?filter=latest")
+                .header("Authorization", "Bearer " + token)
+                .retrieve()
+                .body(Map.class);
+        List<?> list = jobs == null ? List.of() : (List<?>) jobs.get("jobs");
+        for (Object o : list) {
+            Map<?, ?> job = (Map<?, ?>) o;
+            if ("failure".equals(job.get("conclusion"))) {
+                long jobId = ((Number) job.get("id")).longValue();
+                return new JobLog((String) job.get("name"), downloadJobLog(token, fullName, jobId));
+            }
+        }
+        return null;
+    }
+
+    /** GitHub answers with a redirect to a short-lived download link for the log text. */
+    private String downloadJobLog(String token, String fullName, long jobId) {
+        var response = gitHubRestClient.get()
+                .uri("/repos/" + fullName + "/actions/jobs/" + jobId + "/logs")
+                .header("Authorization", "Bearer " + token)
+                .retrieve()
+                .toEntity(String.class);
+        if (response.getStatusCode().is3xxRedirection() && response.getHeaders().getLocation() != null) {
+            return RestClient.create().get().uri(response.getHeaders().getLocation())
+                    .retrieve().body(String.class);
+        }
+        return response.getBody();
+    }
+
     /** Pulls the human-readable part out of GitHub's error JSON. */
     private static String githubMessage(HttpClientErrorException e) {
         String body = e.getResponseBodyAsString();

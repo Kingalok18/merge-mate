@@ -66,6 +66,9 @@ public class GitRepo {
     @OneToMany(mappedBy = "repo", cascade = CascadeType.REMOVE)
     private List<Review> reviews = new ArrayList<>();
 
+    @OneToMany(mappedBy = "repo", cascade = CascadeType.REMOVE)
+    private List<BuildError> buildErrors = new ArrayList<>();
+
     @PrePersist
     void onCreate() {
         createdAt = LocalDateTime.now();

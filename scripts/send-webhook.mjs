@@ -4,6 +4,7 @@
 // Usage (backend running in fake mode):
 //   node scripts/send-webhook.mjs clean-small-change
 //   node scripts/send-webhook.mjs clean-small-change --bad-signature
+//   node scripts/send-webhook.mjs failing-test            (a failed GitHub Actions build)
 //   node scripts/send-webhook.mjs path/to/payload.json --event workflow_run
 //
 // It logs in as the demo user, finds (or adds) the repository named in the payload,
@@ -15,7 +16,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const API = process.env.API_URL || 'http://localhost:8080'
-const PRS = join(dirname(fileURLToPath(import.meta.url)), '../backend/src/main/resources/sample-data/prs')
+const SAMPLES = join(dirname(fileURLToPath(import.meta.url)), '../backend/src/main/resources/sample-data')
 
 const args = process.argv.slice(2)
 if (!args[0]) {
@@ -24,7 +25,13 @@ if (!args[0]) {
 }
 const arg = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
 
-const file = existsSync(args[0]) ? args[0] : join(PRS, args[0], 'webhook.json')
+// a payload file, a PR fixture (sample-data/prs/<name>) or a failed build (sample-data/build-logs/<name>)
+const file = [args[0], join(SAMPLES, 'prs', args[0], 'webhook.json'), join(SAMPLES, 'build-logs', args[0], 'webhook.json')]
+  .find((f) => existsSync(f) && f.endsWith('.json'))
+if (!file) {
+  console.log(`No sample named "${args[0]}"`)
+  process.exit(1)
+}
 const body = readFileSync(file)
 const payload = JSON.parse(body)
 const event = arg('--event') || (payload.workflow_run ? 'workflow_run' : 'pull_request')

@@ -40,6 +40,7 @@ public class FakeGitHubClient implements GitHubClient {
 
     private final AtomicLong nextId = new AtomicLong(1000);
     private final Map<Integer, Resource> fixturesByPrNumber = new HashMap<>();
+    private final Map<Long, Resource> logsByRunId = new HashMap<>();
     private final Map<String, List<IssueComment>> comments = new ConcurrentHashMap<>();
 
     public FakeGitHubClient(ObjectMapper objectMapper) throws IOException {
@@ -47,6 +48,22 @@ public class FakeGitHubClient implements GitHubClient {
         for (Resource webhook : resolver.getResources("classpath*:sample-data/prs/*/webhook.json")) {
             int number = objectMapper.readTree(webhook.getContentAsByteArray()).path("number").asInt();
             fixturesByPrNumber.put(number, webhook.createRelative("diff.patch"));
+        }
+        // failed builds: sample-data/build-logs/<name>/webhook.json + job.log
+        for (Resource webhook : resolver.getResources("classpath*:sample-data/build-logs/*/webhook.json")) {
+            long runId = objectMapper.readTree(webhook.getContentAsByteArray()).path("workflow_run").path("id").asLong();
+            logsByRunId.put(runId, webhook.createRelative("job.log"));
+        }
+    }
+
+    @Override
+    public JobLog getFailedJobLog(String token, String fullName, long runId) {
+        Resource log = logsByRunId.get(runId);
+        if (log == null) return null;
+        try {
+            return new JobLog("build", log.getContentAsString(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
         }
     }
 

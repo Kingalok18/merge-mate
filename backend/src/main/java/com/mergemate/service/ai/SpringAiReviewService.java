@@ -1,6 +1,7 @@
 package com.mergemate.service.ai;
 
 import com.mergemate.dto.AiReviewResult;
+import com.mergemate.dto.BuildErrorExplanation;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
@@ -10,12 +11,13 @@ import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * Real AI review with Gemini through Spring AI's ChatClient.
- * .entity(AiReviewResult.class) adds JSON-format instructions to the prompt and
- * converts the reply into our record. Bad or invalid JSON -> retry once -> give up.
+ * Real AI with Gemini through Spring AI's ChatClient.
+ * .entity(SomeRecord.class) adds JSON-format instructions to the prompt and converts
+ * the reply into the record. Bad or invalid JSON -> retry once -> give up (empty).
  */
 @Slf4j
 @Service
@@ -34,32 +36,48 @@ public class SpringAiReviewService implements AiReviewService {
 
     @Override
     public Optional<AiReviewResult> review(ReviewPrompt p) {
+        return callWithRetry("review", () -> chatClient.prompt()
+                .user(u -> u.text(PromptTemplates.REVIEW_USER)
+                        .param("title", p.title())
+                        .param("diff", p.diff())
+                        .param("changedMethods", p.changedMethods())
+                        .param("context", p.context()))
+                .call()
+                .entity(AiReviewResult.class));
+    }
+
+    @Override
+    public Optional<BuildErrorExplanation> explainBuild(String workflow, String job, String log) {
+        return callWithRetry("build explanation", () -> chatClient.prompt()
+                .system(PromptTemplates.BUILD_SYSTEM)          // replaces the default review system prompt
+                .user(u -> u.text(PromptTemplates.BUILD_USER)
+                        .param("workflow", workflow)
+                        .param("job", job)
+                        .param("log", log))
+                .call()
+                .entity(BuildErrorExplanation.class));
+    }
+
+    /** Calls the AI, validates the record, and tries once more if anything is wrong. */
+    private <T> Optional<T> callWithRetry(String what, Supplier<T> call) {
         for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
             try {
-                AiReviewResult result = chatClient.prompt()
-                        .user(u -> u.text(PromptTemplates.REVIEW_USER)
-                                .param("title", p.title())
-                                .param("diff", p.diff())
-                                .param("changedMethods", p.changedMethods())
-                                .param("context", p.context()))
-                        .call()
-                        .entity(AiReviewResult.class);
-
+                T result = call.get();
                 String problems = validate(result);
                 if (problems.isEmpty()) {
                     return Optional.of(result);
                 }
-                log.warn("AI review attempt {} returned invalid JSON: {}", attempt, problems);
+                log.warn("AI {} attempt {} returned invalid JSON: {}", what, attempt, problems);
             } catch (Exception e) {
-                log.warn("AI review attempt {} failed: {}", attempt, e.getMessage());
+                log.warn("AI {} attempt {} failed: {}", what, attempt, e.getMessage());
             }
         }
         return Optional.empty();
     }
 
-    private String validate(AiReviewResult result) {
+    private <T> String validate(T result) {
         if (result == null) return "empty reply";
-        Set<ConstraintViolation<AiReviewResult>> violations = validator.validate(result);
+        Set<ConstraintViolation<T>> violations = validator.validate(result);
         return violations.stream()
                 .map(v -> v.getPropertyPath() + " " + v.getMessage())
                 .collect(Collectors.joining("; "));
