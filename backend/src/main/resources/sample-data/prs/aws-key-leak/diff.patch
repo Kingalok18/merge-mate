@@ -1,0 +1,44 @@
+diff --git a/src/main/java/com/shop/service/InvoiceService.java b/src/main/java/com/shop/service/InvoiceService.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/shop/service/InvoiceService.java
+@@ -0,0 +1,28 @@
++package com.shop.service;
++
++import com.shop.model.Order;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.stereotype.Service;
++
++/**
++ * Builds the S3 location for invoice PDFs and emails them to customers.
++ */
++@Service
++public class InvoiceService {
++
++    private static final String SMTP_PASSWORD = "Shop@12345";
++
++    private final String bucket;
++
++    public InvoiceService(@Value("${aws.s3.bucket}") String bucket) {
++        this.bucket = bucket;
++    }
++
++    public String invoiceKey(Order order) {
++        return bucket + "/invoices/" + order.id() + ".pdf";
++    }
++
++    public boolean canSendEmail() {
++        return !SMTP_PASSWORD.isBlank();
++    }
++}
+diff --git a/src/main/resources/application.properties b/src/main/resources/application.properties
+--- a/src/main/resources/application.properties
++++ b/src/main/resources/application.properties
+@@ -6,3 +6,7 @@ spring.datasource.username=shop
+ spring.datasource.password=${DB_PASSWORD}
+ 
+ payment.gateway-url=https://payments.example.com/api
++
++# Invoice PDFs are stored in S3
++aws.s3.bucket=shop-invoices
++aws.access-key-id=AKIAIOSFODNN7EXAMPLE

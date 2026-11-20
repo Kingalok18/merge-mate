@@ -75,6 +75,52 @@ public class RealGitHubClient implements GitHubClient {
                 .toBodilessEntity();
     }
 
+    @Override
+    public List<PrFile> listPullRequestFiles(String token, String fullName, int prNumber) {
+        // GitHub returns at most 100 files per page; 3 pages = 300 files is plenty for a review
+        List<PrFile> all = new java.util.ArrayList<>();
+        for (int page = 1; page <= 3; page++) {
+            List<PrFile> batch = gitHubRestClient.get()
+                    .uri("/repos/" + fullName + "/pulls/" + prNumber + "/files?per_page=100&page=" + page)
+                    .header("Authorization", "Bearer " + token)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<PrFile>>() {});
+            if (batch == null || batch.isEmpty()) break;
+            all.addAll(batch);
+            if (batch.size() < 100) break;
+        }
+        return all;
+    }
+
+    @Override
+    public List<IssueComment> listIssueComments(String token, String fullName, int prNumber) {
+        return gitHubRestClient.get()
+                .uri("/repos/" + fullName + "/issues/" + prNumber + "/comments?per_page=100")
+                .header("Authorization", "Bearer " + token)
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<IssueComment>>() {});
+    }
+
+    @Override
+    public IssueComment createIssueComment(String token, String fullName, int prNumber, String body) {
+        return gitHubRestClient.post()
+                .uri("/repos/" + fullName + "/issues/" + prNumber + "/comments")
+                .header("Authorization", "Bearer " + token)
+                .body(Map.of("body", body))
+                .retrieve()
+                .body(IssueComment.class);
+    }
+
+    @Override
+    public IssueComment updateIssueComment(String token, String fullName, long commentId, String body) {
+        return gitHubRestClient.patch()
+                .uri("/repos/" + fullName + "/issues/comments/" + commentId)
+                .header("Authorization", "Bearer " + token)
+                .body(Map.of("body", body))
+                .retrieve()
+                .body(IssueComment.class);
+    }
+
     /** Pulls the human-readable part out of GitHub's error JSON. */
     private static String githubMessage(HttpClientErrorException e) {
         String body = e.getResponseBodyAsString();

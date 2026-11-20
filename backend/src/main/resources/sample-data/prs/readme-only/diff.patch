@@ -1,0 +1,15 @@
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -14,6 +14,11 @@ mvn spring-boot:run
+ ```
+ The app starts on port 8081.
+ 
++## Contributing
++1. Create a branch from `main`.
++2. Add tests for every change.
++3. Open a pull request — MergeMate reviews it automatically.
++
+ ## Coupons
+ | Code | Discount |
+ | --- | --- |

@@ -1,0 +1,72 @@
+diff --git a/src/main/java/com/shop/controller/OrderController.java b/src/main/java/com/shop/controller/OrderController.java
+--- a/src/main/java/com/shop/controller/OrderController.java
++++ b/src/main/java/com/shop/controller/OrderController.java
+@@ -2,11 +2,13 @@ package com.shop.controller;
+ 
+ import com.shop.model.Cart;
+ import com.shop.model.Order;
++import com.shop.repository.OrderSearchRepository;
+ import com.shop.service.CouponService;
+ import com.shop.service.OrderService;
+ import org.springframework.web.bind.annotation.*;
+ 
+ import java.util.List;
++import java.util.Map;
+ 
+ @RestController
+ @RequestMapping("/orders")
+@@ -14,10 +16,13 @@ public class OrderController {
+ 
+     private final OrderService orderService;
+     private final CouponService couponService;
++    private final OrderSearchRepository orderSearchRepository;
+ 
+-    public OrderController(OrderService orderService, CouponService couponService) {
++    public OrderController(OrderService orderService, CouponService couponService,
++                           OrderSearchRepository orderSearchRepository) {
+         this.orderService = orderService;
+         this.couponService = couponService;
++        this.orderSearchRepository = orderSearchRepository;
+     }
+ 
+     @PostMapping
+@@ -41,4 +46,9 @@ public class OrderController {
+     public Order cancel(@PathVariable Long id) {
+         return orderService.cancelOrder(id);
+     }
++
++    @GetMapping("/search")
++    public List<Map<String, Object>> search(@RequestParam String status) {
++        return orderSearchRepository.findByStatus(status);
++    }
+ }
+diff --git a/src/main/java/com/shop/repository/OrderSearchRepository.java b/src/main/java/com/shop/repository/OrderSearchRepository.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/shop/repository/OrderSearchRepository.java
+@@ -0,0 +1,25 @@
++package com.shop.repository;
++
++import org.springframework.jdbc.core.JdbcTemplate;
++import org.springframework.stereotype.Repository;
++
++import java.util.List;
++import java.util.Map;
++
++/**
++ * Searches orders with plain SQL (for the admin screen).
++ */
++@Repository
++public class OrderSearchRepository {
++
++    private final JdbcTemplate jdbcTemplate;
++
++    public OrderSearchRepository(JdbcTemplate jdbcTemplate) {
++        this.jdbcTemplate = jdbcTemplate;
++    }
++
++    public List<Map<String, Object>> findByStatus(String status) {
++        String sql = "SELECT * FROM orders WHERE status = '" + status + "'";
++        return jdbcTemplate.queryForList(sql);
++    }
++}

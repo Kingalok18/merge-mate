@@ -1,0 +1,29 @@
+diff --git a/src/main/java/com/shop/service/EmailService.java b/src/main/java/com/shop/service/EmailService.java
+--- a/src/main/java/com/shop/service/EmailService.java
++++ b/src/main/java/com/shop/service/EmailService.java
+@@ -24,6 +24,10 @@ public class EmailService {
+         send(user.email(), "Order confirmed", body);
+     }
+ 
++    public void sendShippingUpdate(User user, Order order) {
++        send(user.email(), "Order shipped", "Hi " + user.name() + ", order #" + order.id() + " is on its way!");
++    }
++
+     private void send(String to, String subject, String body) {
+         log.info("Email to {} | {} | {}", to, subject, body);
+     }
+diff --git a/src/main/java/com/shop/service/OrderService.java b/src/main/java/com/shop/service/OrderService.java
+--- a/src/main/java/com/shop/service/OrderService.java
++++ b/src/main/java/com/shop/service/OrderService.java
+@@ -68,4 +68,11 @@ public class OrderService {
+         paymentService.refund(order.userId(), order.total());
+         return orderRepository.save(new Order(order.id(), order.userId(), order.total(), "CANCELLED"));
+     }
++
++    public Order shipOrder(Long orderId) {
++        Order order = getOrder(orderId);
++        Order shipped = orderRepository.save(new Order(order.id(), order.userId(), order.total(), "SHIPPED"));
++        emailService.sendShippingUpdate(userService.getUserById(order.userId()), shipped);
++        return shipped;
++    }
+ }

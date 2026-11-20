@@ -1,0 +1,194 @@
+package com.mergemate.service.review;
+
+import com.mergemate.config.ReviewProperties;
+import com.mergemate.dto.AiIssue;
+import com.mergemate.dto.AiReviewResult;
+import com.mergemate.entity.*;
+import com.mergemate.repository.GitRepoRepository;
+import com.mergemate.repository.ReviewRepository;
+import com.mergemate.service.AuthService;
+import com.mergemate.service.ai.AiReviewService;
+import com.mergemate.service.ai.ReviewPrompt;
+import com.mergemate.service.code.DiffParser;
+import com.mergemate.service.code.DiffParser.FileDiff;
+import com.mergemate.service.github.GitHubClient;
+import com.mergemate.service.guard.GroundingGuard;
+import com.mergemate.service.security.SecurityCheckService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+
+/**
+ * The main review flow for one pull request commit:
+ *  1. get the changed files (diff)          5. hallucination guard
+ *  2. security check + mask secrets         6. risk level
+ *  3. (Phase 6: repository context)         7. post / update the summary comment
+ *  4. AI review                             8. save everything in MySQL
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class PullRequestReviewService {
+
+    private final GitRepoRepository repoRepository;
+    private final ReviewRepository reviewRepository;
+    private final AuthService authService;
+    private final GitHubClient gitHub;
+    private final SecurityCheckService securityCheck;
+    private final AiReviewService aiReviewService;
+    private final GroundingGuard groundingGuard;
+    private final RiskService riskService;
+    private final CommentBuilder commentBuilder;
+    private final ReviewProperties props;
+
+    /** Called from the webhook; runs in a background thread so GitHub gets its reply at once. */
+    @Async
+    public void reviewAsync(Long repoId, PullRequestEvent pr) {
+        try {
+            review(repoId, pr);
+        } catch (Exception e) {
+            log.error("Review of PR #{} in repo {} failed", pr.number(), repoId, e);
+        }
+    }
+
+    public Review review(Long repoId, PullRequestEvent pr) {
+        GitRepo repo = repoRepository.findWithUserById(repoId)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown repository " + repoId));
+
+        // The same commit is never reviewed twice (GitHub can resend the same event)
+        Optional<Review> existing = reviewRepository.findByRepoIdAndPrNumberAndCommitSha(repoId, pr.number(), pr.headSha());
+        if (existing.isPresent()) {
+            if (existing.get().getStatus() == ReviewStatus.DONE) {
+                log.info("PR #{} commit {} already reviewed - skipping", pr.number(), pr.headSha());
+                return existing.get();
+            }
+            reviewRepository.delete(existing.get());   // a failed review may be retried
+        }
+
+        Review review = new Review();
+        review.setRepo(repo);
+        review.setPrNumber(pr.number());
+        review.setPrTitle(pr.title());
+        review.setAuthor(pr.author());
+        review.setCommitSha(pr.headSha());
+        try {
+            runReview(repo, pr, review);
+            review.setStatus(ReviewStatus.DONE);
+        } catch (Exception e) {
+            log.error("Review of {}#{} failed", repo.getFullName(), pr.number(), e);
+            review.setStatus(ReviewStatus.FAILED);
+            review.setErrorMessage(truncate(String.valueOf(e.getMessage()), 500));
+        }
+        return reviewRepository.save(review);
+    }
+
+    private void runReview(GitRepo repo, PullRequestEvent pr, Review review) {
+        String token = authService.getGitHubToken(repo.getUser());
+        List<String> notes = new ArrayList<>();
+
+        // 1. Changed files
+        Map<String, FileDiff> files = new LinkedHashMap<>();
+        for (GitHubClient.PrFile f : gitHub.listPullRequestFiles(token, repo.getFullName(), pr.number())) {
+            files.put(f.filename(), DiffParser.parse(f.filename(), f.status(), f.patch()));
+        }
+        review.setFilesChanged(files.size());
+        review.setLinesAdded(files.values().stream().mapToInt(FileDiff::linesAdded).sum());
+        review.setLinesRemoved(files.values().stream().mapToInt(FileDiff::linesRemoved).sum());
+
+        // 2. Secrets (rule-based) + masked diff for the AI
+        for (var finding : securityCheck.scan(List.copyOf(files.values()))) {
+            SecurityAlert alert = new SecurityAlert();
+            alert.setFileName(finding.file());
+            alert.setLineNumber(finding.line());
+            alert.setAlertType(finding.type());
+            review.addAlert(alert);
+        }
+        String maskedDiff = buildMaskedDiff(files.values(), notes);
+
+        // 3. Repository context comes in Phase 6
+        if (repo.getIndexStatus() != IndexStatus.READY) {
+            notes.add("Repository context not available — build the knowledge base for deeper reviews.");
+        }
+
+        // 4 + 5. AI review, then the grounding guard
+        String aiRisk = null;
+        Optional<AiReviewResult> ai = aiReviewService.review(new ReviewPrompt(pr.title(), maskedDiff, "none", "none"));
+        if (ai.isPresent()) {
+            AiReviewResult result = ai.get();
+            review.setAiAvailable(true);
+            review.setSummary(String.join("\n", result.summary()));
+            review.setScore(result.score());
+            aiRisk = result.aiRisk().name();
+
+            List<AiIssue> issues = result.issues().stream().limit(props.maxIssues()).toList();
+            GroundingGuard.ReviewCheck check = groundingGuard.checkReview(issues, files, Set.of());
+            review.setFindingsBlocked(check.blocked());
+            check.kept().forEach(issue -> review.addIssue(toEntity(issue)));
+        } else {
+            notes.add("AI review not available right now — only the rule-based checks were run.");
+        }
+
+        // 6. Risk
+        boolean codeChanged = files.keySet().stream()
+                .anyMatch(p -> RiskService.isCodeFile(p) && !RiskService.isTestFile(p));
+        boolean testsChanged = files.keySet().stream().anyMatch(RiskService::isTestFile);
+        int breaking = (int) review.getIssues().stream()
+                .filter(i -> i.getIssueType() == IssueType.BREAKING_CHANGE).count();
+        review.setBreakingChanges(breaking);
+        RiskService.Result risk = riskService.assess(new RiskService.Input(
+                review.getAlerts().size(), breaking, aiRisk,
+                review.getLinesAdded() + review.getLinesRemoved(), codeChanged, testsChanged));
+        review.setRiskLevel(risk.level());
+
+        // 7. One summary comment per PR: update ours if it exists, else create it
+        String body = commentBuilder.build(review, risk.reasons(), notes);
+        review.setCommentUrl(upsertComment(token, repo.getFullName(), pr.number(), body));
+    }
+
+    /** Diff for the AI: secrets masked, line numbers added, cut at max-diff-chars. */
+    private String buildMaskedDiff(Collection<FileDiff> files, List<String> notes) {
+        StringBuilder diff = new StringBuilder();
+        for (FileDiff f : files) {
+            String part = "File: " + f.path() + " (" + f.status() + ")\n"
+                    + securityCheck.maskFile(f.path(), DiffParser.withLineNumbers(f.patch())) + "\n";
+            if (diff.length() + part.length() > props.maxDiffChars()) {
+                diff.append(part, 0, Math.max(0, props.maxDiffChars() - diff.length()));
+                notes.add("Large PR: only the first " + props.maxDiffChars()
+                        + " characters of the diff were reviewed by the AI (partly reviewed).");
+                break;
+            }
+            diff.append(part);
+        }
+        return diff.toString();
+    }
+
+    private String upsertComment(String token, String fullName, int prNumber, String body) {
+        var mine = gitHub.listIssueComments(token, fullName, prNumber).stream()
+                .filter(c -> c.body() != null && c.body().contains(CommentBuilder.MARKER))
+                .findFirst();
+        var saved = mine.isPresent()
+                ? gitHub.updateIssueComment(token, fullName, mine.get().id(), body)
+                : gitHub.createIssueComment(token, fullName, prNumber, body);
+        return saved.htmlUrl();
+    }
+
+    private static ReviewIssue toEntity(AiIssue i) {
+        ReviewIssue e = new ReviewIssue();
+        e.setFileName(i.file());
+        e.setLineNumber(i.line());
+        e.setEndLine(i.line() == null ? null : (i.endLine() == null ? i.line() : i.endLine()));
+        e.setIssueType(i.type());
+        e.setSource(IssueSource.AI);
+        e.setMessage(i.message());
+        e.setSuggestionText(i.suggestion());
+        e.setSuggestedCode(i.suggestedCode());
+        return e;
+    }
+
+    private static String truncate(String s, int max) {
+        return s.length() <= max ? s : s.substring(0, max);
+    }
+}

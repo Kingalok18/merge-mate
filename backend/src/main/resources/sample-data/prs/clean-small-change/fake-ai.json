@@ -1,0 +1,9 @@
+{
+  "summary": [
+    "Adds PriceCalculator.isFreeShipping: orders of Rs. 499 or more ship for free.",
+    "Adds a unit test for the boundary values and for null."
+  ],
+  "issues": [],
+  "aiRisk": "LOW",
+  "score": 9
+}

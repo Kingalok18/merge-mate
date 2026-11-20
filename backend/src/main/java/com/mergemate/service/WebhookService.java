@@ -4,6 +4,8 @@ import com.mergemate.entity.GitRepo;
 import com.mergemate.exception.ApiException;
 import com.mergemate.repository.GitRepoRepository;
 import com.mergemate.security.WebhookSignature;
+import com.mergemate.service.review.PullRequestEvent;
+import com.mergemate.service.review.PullRequestReviewService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -27,6 +29,7 @@ public class WebhookService {
 
     private final GitRepoRepository repoRepository;
     private final ObjectMapper objectMapper;
+    private final PullRequestReviewService reviewService;
 
     public WebhookAction handle(Long repoId, String event, String signature, byte[] body) {
         // Unknown repo and wrong signature get the same 401, so outsiders can't
@@ -41,10 +44,11 @@ public class WebhookService {
         WebhookAction action = route(event, payload);
         log.info("Webhook for {} event={} -> {}", repo.getFullName(), event, action);
 
-        // Background jobs are started here in later phases:
-        //   REVIEW -> PullRequestReviewService (Phase 3)
-        //   EXPLAIN_BUILD -> BuildErrorService (Phase 4)
-        //   REINDEX -> IndexingService (Phase 5)
+        // Slow work runs in the background (@Async). Still to come:
+        //   EXPLAIN_BUILD -> BuildErrorService (Phase 4), REINDEX -> IndexingService (Phase 5)
+        if (action == WebhookAction.REVIEW) {
+            reviewService.reviewAsync(repoId, PullRequestEvent.from(payload));
+        }
         return action;
     }
 

@@ -1,0 +1,38 @@
+diff --git a/src/main/java/com/shop/service/InventoryService.java b/src/main/java/com/shop/service/InventoryService.java
+--- a/src/main/java/com/shop/service/InventoryService.java
++++ b/src/main/java/com/shop/service/InventoryService.java
+@@ -38,4 +38,12 @@ public class InventoryService {
+             stock.merge(item.productId(), item.quantity(), Integer::sum);
+         }
+     }
++
++    /** Products with fewer than threshold units left, for the restock report. */
++    public List<String> lowStockProducts(int threshold) {
++        return stock.entrySet().stream()
++                .filter(e -> e.getValue() < threshold)
++                .map(Map.Entry::getKey)
++                .toList();
++    }
+ }
+diff --git a/src/test/java/com/shop/service/InventoryServiceTest.java b/src/test/java/com/shop/service/InventoryServiceTest.java
+new file mode 100644
+--- /dev/null
++++ b/src/test/java/com/shop/service/InventoryServiceTest.java
+@@ -0,0 +1,17 @@
++package com.shop.service;
++
++import org.junit.jupiter.api.Test;
++
++import java.util.List;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++class InventoryServiceTest {
++
++    private final InventoryService inventoryService = new InventoryService();
++
++    @Test
++    void lowStockListsOnlyProductsBelowThreshold() {
++        assertEquals(List.of("BAG-3"), inventoryService.lowStockProducts(10));
++    }
++}

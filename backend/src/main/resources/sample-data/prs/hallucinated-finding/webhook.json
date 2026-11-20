@@ -1,0 +1,17 @@
+{
+  "action": "opened",
+  "number": 7,
+  "pull_request": {
+    "number": 7,
+    "title": "Low-stock report for the restock team",
+    "html_url": "https://github.com/demo-user/sample-shop/pull/7",
+    "user": { "login": "amit-p" },
+    "head": { "ref": "feature/low-stock", "sha": "7a110000000000000000000000000000000000a7" },
+    "base": { "ref": "main", "sha": "ba5e000000000000000000000000000000000001" },
+    "merged": false
+  },
+  "repository": {
+    "full_name": "demo-user/sample-shop",
+    "default_branch": "main"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "action": "opened",
+  "number": 2,
+  "pull_request": {
+    "number": 2,
+    "title": "Ship orders and email the customer",
+    "html_url": "https://github.com/demo-user/sample-shop/pull/2",
+    "user": { "login": "riya-dev" },
+    "head": { "ref": "feature/ship-order", "sha": "f2a0000000000000000000000000000000000002" },
+    "base": { "ref": "main", "sha": "ba5e000000000000000000000000000000000001" },
+    "merged": false
+  },
+  "repository": {
+    "full_name": "demo-user/sample-shop",
+    "default_branch": "main"
+  }
+}

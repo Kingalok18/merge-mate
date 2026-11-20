@@ -21,4 +21,19 @@ public interface GitHubClient {
     long createWebhook(String token, String fullName, String url, String secret);
 
     void deleteWebhook(String token, String fullName, long hookId);
+
+    /** Changed files of a pull request, each with its unified-diff "patch". */
+    List<PrFile> listPullRequestFiles(String token, String fullName, int prNumber);
+
+    /** Comments in the PR's conversation tab. */
+    List<IssueComment> listIssueComments(String token, String fullName, int prNumber);
+
+    /** Posts a comment and returns it (with its html_url). */
+    IssueComment createIssueComment(String token, String fullName, int prNumber, String body);
+
+    IssueComment updateIssueComment(String token, String fullName, long commentId, String body);
+
+    record PrFile(String filename, String status, int additions, int deletions, String patch) {}
+
+    record IssueComment(long id, String body, @com.fasterxml.jackson.annotation.JsonProperty("html_url") String htmlUrl) {}
 }

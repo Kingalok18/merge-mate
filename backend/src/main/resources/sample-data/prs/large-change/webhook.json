@@ -1,0 +1,17 @@
+{
+  "action": "opened",
+  "number": 5,
+  "pull_request": {
+    "number": 5,
+    "title": "Import full product catalog from the old system",
+    "html_url": "https://github.com/demo-user/sample-shop/pull/5",
+    "user": { "login": "riya-dev" },
+    "head": { "ref": "feature/catalog-import", "sha": "1a9e000000000000000000000000000000000005" },
+    "base": { "ref": "main", "sha": "ba5e000000000000000000000000000000000001" },
+    "merged": false
+  },
+  "repository": {
+    "full_name": "demo-user/sample-shop",
+    "default_branch": "main"
+  }
+}

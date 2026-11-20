@@ -1,0 +1,17 @@
+{
+  "action": "opened",
+  "number": 6,
+  "pull_request": {
+    "number": 6,
+    "title": "Add contributing guide to README",
+    "html_url": "https://github.com/demo-user/sample-shop/pull/6",
+    "user": { "login": "demo-user" },
+    "head": { "ref": "docs/contributing", "sha": "d0c0000000000000000000000000000000000006" },
+    "base": { "ref": "main", "sha": "ba5e000000000000000000000000000000000001" },
+    "merged": false
+  },
+  "repository": {
+    "full_name": "demo-user/sample-shop",
+    "default_branch": "main"
+  }
+}

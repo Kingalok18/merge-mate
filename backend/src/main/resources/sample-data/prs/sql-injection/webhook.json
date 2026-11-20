@@ -1,0 +1,17 @@
+{
+  "action": "opened",
+  "number": 4,
+  "pull_request": {
+    "number": 4,
+    "title": "Admin: search orders by status",
+    "html_url": "https://github.com/demo-user/sample-shop/pull/4",
+    "user": { "login": "neha-s" },
+    "head": { "ref": "feature/order-search", "sha": "54100000000000000000000000000000000000a4" },
+    "base": { "ref": "main", "sha": "ba5e000000000000000000000000000000000001" },
+    "merged": false
+  },
+  "repository": {
+    "full_name": "demo-user/sample-shop",
+    "default_branch": "main"
+  }
+}

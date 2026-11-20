@@ -1,0 +1,28 @@
+{
+  "summary": [
+    "Adds an S3 bucket setting and InvoiceService to build invoice PDF locations.",
+    "Credentials are written directly into the code and configuration."
+  ],
+  "issues": [
+    {
+      "file": "src/main/resources/application.properties",
+      "line": 12, "endLine": 12,
+      "type": "SECURITY",
+      "message": "An AWS access key is committed in plain text.",
+      "suggestion": "Read it from an environment variable and rotate the leaked key.",
+      "suggestedCode": "aws.access-key-id=${AWS_ACCESS_KEY_ID}",
+      "relatedRef": null
+    },
+    {
+      "file": "src/main/java/com/shop/service/InvoiceService.java",
+      "line": 13, "endLine": 13,
+      "type": "SECURITY",
+      "message": "The SMTP password is hard-coded in the source code.",
+      "suggestion": "Load it from an environment variable or a secrets manager.",
+      "suggestedCode": "    private static final String SMTP_PASSWORD = System.getenv(\"SMTP_PASSWORD\");",
+      "relatedRef": null
+    }
+  ],
+  "aiRisk": "HIGH",
+  "score": 3
+}

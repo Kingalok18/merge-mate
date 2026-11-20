@@ -23,6 +23,19 @@ spring:
             # repo = read code + post PR comments (public and private repos)
             # admin:repo_hook = create the webhook automatically
             scope: read:user,user:email,repo,admin:repo_hook
+  ai:
+    google:
+      genai:
+        # Free key from https://aistudio.google.com. Only used when AI_FAKE=false.
+        api-key: ${GEMINI_API_KEY:not-set}
+        chat:
+          model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+          temperature: 0.2
+          response-mime-type: application/json
+        embedding:
+          api-key: ${GEMINI_API_KEY:not-set}
+          text:
+            model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
 
 app:
   jwt:
@@ -34,3 +47,11 @@ app:
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
   github:
     fake: ${GITHUB_FAKE:true}          # fake = sample data + "demo login" without GitHub
+  ai:
+    fake: ${AI_FAKE:true}              # true = FakeAiService (canned answers), no Gemini calls
+  review:
+    max-issues: 6
+    max-inline-suggestions: 5
+    max-context-chunks: 8
+    max-context-chars: 12000
+    max-diff-chars: 30000

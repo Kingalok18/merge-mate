@@ -1,0 +1,28 @@
+{
+  "summary": [
+    "Adds OrderService.shipOrder, which marks an order as SHIPPED.",
+    "Adds EmailService.sendShippingUpdate to tell the customer."
+  ],
+  "issues": [
+    {
+      "file": "src/main/java/com/shop/service/OrderService.java",
+      "line": 74, "endLine": 74,
+      "type": "BUG",
+      "message": "shipOrder ships an order in any status, so a CANCELLED order can be shipped.",
+      "suggestion": "Only ship orders that are PAID.",
+      "suggestedCode": "        if (!\"PAID\".equals(order.status())) {\n            throw new IllegalStateException(\"Only paid orders can be shipped\");\n        }\n        Order shipped = orderRepository.save(new Order(order.id(), order.userId(), order.total(), \"SHIPPED\"));",
+      "relatedRef": null
+    },
+    {
+      "file": "src/main/java/com/shop/service/OrderService.java",
+      "line": 72, "endLine": 72,
+      "type": "TESTING",
+      "message": "No test covers shipOrder.",
+      "suggestion": "Add OrderService tests for shipping a PAID order and rejecting a CANCELLED one.",
+      "suggestedCode": null,
+      "relatedRef": null
+    }
+  ],
+  "aiRisk": "MEDIUM",
+  "score": 6
+}

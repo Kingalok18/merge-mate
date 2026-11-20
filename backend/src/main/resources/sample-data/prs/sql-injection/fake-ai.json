@@ -1,0 +1,28 @@
+{
+  "summary": [
+    "Adds GET /orders/search?status=... for the admin screen.",
+    "Adds OrderSearchRepository, which runs a plain SQL query."
+  ],
+  "issues": [
+    {
+      "file": "src/main/java/com/shop/repository/OrderSearchRepository.java",
+      "line": 22, "endLine": 23,
+      "type": "SECURITY",
+      "message": "SQL injection: the status parameter is pasted into the SQL string, so a caller can run any SQL.",
+      "suggestion": "Use a ? placeholder and pass status as a parameter.",
+      "suggestedCode": "        return jdbcTemplate.queryForList(\"SELECT * FROM orders WHERE status = ?\", status);",
+      "relatedRef": null
+    },
+    {
+      "file": "src/main/java/com/shop/controller/OrderController.java",
+      "line": 51, "endLine": 51,
+      "type": "TESTING",
+      "message": "The new search endpoint has no tests.",
+      "suggestion": "Add a controller test, including a status value containing a quote.",
+      "suggestedCode": null,
+      "relatedRef": null
+    }
+  ],
+  "aiRisk": "HIGH",
+  "score": 4
+}

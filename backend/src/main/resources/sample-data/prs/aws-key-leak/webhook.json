@@ -1,0 +1,17 @@
+{
+  "action": "opened",
+  "number": 3,
+  "pull_request": {
+    "number": 3,
+    "title": "Store invoice PDFs in S3",
+    "html_url": "https://github.com/demo-user/sample-shop/pull/3",
+    "user": { "login": "karan-k" },
+    "head": { "ref": "feature/s3-invoices", "sha": "a3c0000000000000000000000000000000000003" },
+    "base": { "ref": "main", "sha": "ba5e000000000000000000000000000000000001" },
+    "merged": false
+  },
+  "repository": {
+    "full_name": "demo-user/sample-shop",
+    "default_branch": "main"
+  }
+}

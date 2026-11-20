@@ -1,0 +1,83 @@
+package com.mergemate.service.guard;
+
+import com.mergemate.dto.AiIssue;
+import com.mergemate.entity.IssueType;
+import com.mergemate.service.code.DiffParser;
+import com.mergemate.service.code.DiffParser.FileDiff;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class GroundingGuardTest {
+
+    private final GroundingGuard guard = new GroundingGuard();
+
+    // UserService.java: lines 10 and 11 were added
+    private final Map<String, FileDiff> pr = Map.of("src/UserService.java", DiffParser.parse(
+            "src/UserService.java", "modified",
+            "@@ -9,2 +9,4 @@\n context9\n+    User u = repo.findById(id).get();\n+    return u;\n context12"));
+
+    private AiIssue issue(String file, Integer line, Integer end, String type, String code, String ref) {
+        return new AiIssue(file, line, end, IssueType.valueOf(type), "msg", "fix it", code, ref);
+    }
+
+    @Test
+    void findingOnChangedLineIsKept() {
+        var r = guard.checkReview(List.of(issue("src/UserService.java", 10, 10, "BUG", "    User u = repo.findById(id).orElseThrow();", null)), pr, Set.of());
+        assertThat(r.blocked()).isZero();
+        assertThat(r.kept()).singleElement().satisfies(i -> {
+            assertThat(i.line()).isEqualTo(10);
+            assertThat(i.suggestedCode()).contains("orElseThrow");
+        });
+    }
+
+    @Test
+    void fileNotInPrIsBlocked() {
+        var r = guard.checkReview(List.of(issue("src/Imaginary.java", 3, 3, "BUG", null, null)), pr, Set.of());
+        assertThat(r.blocked()).isEqualTo(1);
+        assertThat(r.kept()).isEmpty();
+    }
+
+    @Test
+    void unchangedLineMovesFindingToSummaryOnly() {
+        var r = guard.checkReview(List.of(issue("src/UserService.java", 9, 9, "STYLE", "x", null)), pr, Set.of());
+        assertThat(r.movedToSummary()).isEqualTo(1);
+        assertThat(r.kept()).singleElement().satisfies(i -> {
+            assertThat(i.line()).isNull();
+            assertThat(i.suggestedCode()).isNull();   // no inline suggestion without a valid line
+        });
+    }
+
+    @Test
+    void rangeMustBeFullyChanged() {
+        var r = guard.checkReview(List.of(issue("src/UserService.java", 10, 12, "BUG", null, null)), pr, Set.of());
+        assertThat(r.kept().getFirst().line()).isNull();   // line 12 is a context line
+    }
+
+    @Test
+    void suggestionIdenticalToCurrentCodeIsDropped() {
+        var r = guard.checkReview(List.of(issue("src/UserService.java", 11, 11, "STYLE", "  return   u;", null)), pr, Set.of());
+        assertThat(r.kept().getFirst().suggestedCode()).isNull();
+        assertThat(r.kept().getFirst().line()).isEqualTo(11);
+    }
+
+    @Test
+    void duplicatesAreRemoved() {
+        var a = issue("src/UserService.java", 10, 10, "BUG", null, null);
+        var r = guard.checkReview(List.of(a, a), pr, Set.of());
+        assertThat(r.kept()).hasSize(1);
+    }
+
+    @Test
+    void breakingChangeInOtherFileNeedsARealContextRef() {
+        var grounded = issue("src/CheckoutController.java", null, null, "BREAKING_CHANGE", null, "C2");
+        var invented = issue("src/CheckoutController.java", null, null, "BREAKING_CHANGE", null, "C9");
+        var r = guard.checkReview(List.of(grounded, invented), pr, Set.of("C1", "C2"));
+        assertThat(r.kept()).containsExactly(grounded);
+        assertThat(r.blocked()).isEqualTo(1);
+    }
+}

@@ -6,6 +6,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * A GitHub repository that a user connected to MergeMate.
@@ -59,6 +61,10 @@ public class GitRepo {
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    /** Removing a repository also removes its reviews. */
+    @OneToMany(mappedBy = "repo", cascade = CascadeType.REMOVE)
+    private List<Review> reviews = new ArrayList<>();
 
     @PrePersist
     void onCreate() {

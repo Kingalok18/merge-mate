@@ -1,0 +1,19 @@
+{
+  "summary": [
+    "Imports 600 products into a hard-coded ProductCatalog class.",
+    "Adds two small tests for the catalog."
+  ],
+  "issues": [
+    {
+      "file": "src/main/java/com/shop/service/ProductCatalog.java",
+      "line": null, "endLine": null,
+      "type": "PERFORMANCE",
+      "message": "600 products are hard-coded in Java, so every price change needs a new release.",
+      "suggestion": "Load the catalog from the database or a JSON file instead.",
+      "suggestedCode": null,
+      "relatedRef": null
+    }
+  ],
+  "aiRisk": "MEDIUM",
+  "score": 6
+}
