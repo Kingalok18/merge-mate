@@ -68,3 +68,10 @@ app:
     max-files: 300
     max-file-kb: 100
     embedding-batch: 20
+
+server:
+  # Cloud hosts (e.g. Render) tell the app which port to use in $PORT
+  port: ${PORT:8080}
+  # Behind the host's HTTPS proxy: trust X-Forwarded-* headers so the app builds https:// URLs
+  # (GitHub login rejects an http:// callback)
+  forward-headers-strategy: framework
