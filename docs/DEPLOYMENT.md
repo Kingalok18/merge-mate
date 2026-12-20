@@ -13,11 +13,11 @@ Do the steps **in this order**. Each step says what to copy for the next one.
 
 ## Step 0. Put the code on GitHub
 Render and Vercel deploy from a GitHub repository.
-1. On GitHub create an **empty** repository, e.g. `Kingalok18/MergeMate` (no README, no .gitignore).
+1. On GitHub create an **empty** repository, e.g. `Kingalok18/merge-mate` (no README, no .gitignore).
 2. Push the project:
    ```
    cd C:\Users\aalok\Desktop\mergeMate
-   git remote add origin https://github.com/Kingalok18/MergeMate.git
+   git remote add origin https://github.com/Kingalok18/merge-mate.git
    git push -u origin main
    ```
    `backend/local.properties` (your real secrets) is git-ignored and is **not** pushed.
@@ -32,7 +32,7 @@ Render and Vercel deploy from a GitHub repository.
    MergeMate creates all tables itself on first start.
 
 ## Step 2. Backend: Render (part 1)
-1. Sign up at https://render.com with GitHub → **New** → **Web Service** → choose your **MergeMate** repo.
+1. Sign up at https://render.com with GitHub → **New** → **Web Service** → choose your **merge-mate** repo.
 2. Settings:
    - **Name:** e.g. `mergemate-api` → your backend address will be `https://mergemate-api.onrender.com` (**copy it**)
    - **Root Directory:** `backend`
@@ -79,7 +79,7 @@ Then, under **Settings → Health Check Path**, set `/api/auth/config`, and clic
 - Check: open `https://mergemate-api.onrender.com/api/auth/config`. You should see `{"demoLogin":false,"githubLoginPath":"/oauth2/authorization/github"}`.
 
 ## Step 5. Frontend: Vercel
-1. Sign up at https://vercel.com with GitHub → **Add New → Project** → import **MergeMate**.
+1. Sign up at https://vercel.com with GitHub → **Add New → Project** → import **merge-mate**.
 2. Settings:
    - **Root Directory:** `frontend`
    - **Framework preset:** `Vite` (auto-detected)

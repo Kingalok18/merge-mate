@@ -15,3 +15,9 @@ frontend/dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Personal files kept only on this laptop
+PROJECT_INTERVIEW_GUIDE.md
+open-mergemate.vbs
+stop-mergemate.bat
+mergemate.ico
